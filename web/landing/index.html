@@ -137,6 +137,358 @@ button{font:inherit;cursor:pointer}
 }
 .wx-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
 
+/* WeChat Video-like Interactive Preview Section */
+.wx-preview-sec{padding:32px 0 76px;position:relative}
+.wx-stage{
+  background:var(--surface);border:1px solid var(--line);border-radius:24px;
+  padding:28px;box-shadow:var(--shadow-lg);
+  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:32px;align-items:center;
+}
+.wx-director{display:flex;flex-direction:column;gap:16px;min-width:0}
+.wx-player-bar{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:14px;
+  padding:12px 14px;display:flex;flex-direction:column;gap:10px;
+}
+.wx-player-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.wx-status{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink)}
+.wx-live-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--ok);
+  box-shadow:0 0 0 4px rgba(5,150,105,.18);transition:all .2s;
+}
+.wx-live-dot.paused{background:var(--muted);box-shadow:none}
+.wx-timecode{font-size:12px;color:var(--muted);font-weight:600;margin-left:4px}
+.wx-ctrl-btns{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.wx-cbtn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:5px 11px;border-radius:8px;font-size:12px;font-weight:600;
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  transition:all .15s;
+}
+.wx-cbtn:hover{background:#fff;border-color:#94A3B8}
+.wx-cbtn.sim{background:var(--pri);border-color:var(--pri);color:#fff}
+.wx-cbtn.sim:hover{background:var(--pri-hover);border-color:var(--pri-hover)}
+.wx-seek{
+  position:relative;height:8px;border-radius:999px;background:#DCE3EE;
+  cursor:pointer;overflow:hidden;
+}
+.wx-seek-fill{
+  position:absolute;inset:0 auto 0 0;width:0%;border-radius:999px;
+  background:linear-gradient(90deg,#2563EB,#07C160);
+  pointer-events:none;
+}
+.wx-seek-ticks{
+  position:absolute;inset:0;display:flex;pointer-events:none;
+}
+.wx-seek-ticks span{flex:1;border-right:1.5px solid rgba(255,255,255,.75)}
+.wx-seek-ticks span:last-child{border-right:none}
+
+.wx-term{
+  background:var(--dark);border:1px solid var(--dark-line);border-radius:14px;
+  padding:13px 15px;color:#E2E8F0;display:flex;flex-direction:column;gap:8px;
+}
+.wx-term-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;color:#94A3B8}
+.wx-term-badge{
+  font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;
+  background:rgba(37,99,235,.22);color:#93C5FD;transition:all .2s;
+}
+.wx-term-badge.ok{background:rgba(16,185,129,.22);color:#6EE7B7}
+.wx-term-cmd{
+  margin:0;font-size:12px;line-height:1.58;white-space:pre-wrap;word-break:break-all;
+  color:#E2E8F0;min-height:58px;
+}
+.wx-term-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-top:7px;border-top:1px solid rgba(148,163,184,.16);font-size:11.5px;color:#94A3B8;
+}
+.wx-pipe-state{color:#6EE7B7;font-weight:600}
+
+.wx-scenes{display:flex;flex-direction:column;gap:8px}
+.wx-scene{
+  position:relative;text-align:left;width:100%;overflow:hidden;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  padding:11px 14px;display:flex;align-items:flex-start;gap:11px;
+  transition:border-color .18s,background .18s,box-shadow .18s;
+}
+.wx-scene:hover{border-color:#CBD5E1;background:#FAFBFD}
+.wx-scene.on{
+  border-color:#93C5FD;background:linear-gradient(90deg,#EFF6FF 0%,#FFFFFF 100%);
+  box-shadow:0 6px 18px -10px rgba(37,99,235,.32);
+}
+.wx-scene-num{
+  flex:none;width:24px;height:24px;border-radius:7px;
+  background:var(--surface-2);color:var(--muted);
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:11.5px;font-weight:700;margin-top:1px;transition:all .18s;
+}
+.wx-scene.on .wx-scene-num{background:var(--pri);color:#fff}
+.wx-scene-body{min-width:0;flex:1}
+.wx-scene-title{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:13.5px;font-weight:700;color:var(--ink);margin-bottom:2px;
+}
+.wx-scene-tag{
+  font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;
+  background:var(--surface-2);color:var(--muted);white-space:nowrap;
+}
+.wx-scene.on .wx-scene-tag{background:#DBEAFE;color:#1D4ED8}
+.wx-scene-desc{font-size:12.5px;color:var(--muted);line-height:1.45}
+.wx-scene-bar{
+  position:absolute;left:0;bottom:0;height:2.5px;width:0%;
+  background:linear-gradient(90deg,#2563EB,#07C160);
+  pointer-events:none;
+}
+
+/* Right Studio & Phone Mockup */
+.wx-studio{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:22px 16px 18px;border-radius:20px;
+  background:
+    radial-gradient(360px 260px at 50% 30%, rgba(7,193,96,.12), transparent 70%),
+    radial-gradient(340px 260px at 50% 85%, rgba(37,99,235,.10), transparent 70%),
+    #F1F5F9;
+  border:1px solid #E2E8F0;
+}
+.phone-frame{
+  position:relative;width:326px;height:638px;max-width:100%;
+  border-radius:46px;padding:10px;
+  background:linear-gradient(145deg,#334155 0%,#0F172A 45%,#1E293B 100%);
+  box-shadow:
+    0 28px 60px -18px rgba(15,23,42,.38),
+    0 8px 20px -8px rgba(15,23,42,.22),
+    inset 0 0 0 1.5px rgba(255,255,255,.18);
+  user-select:none;
+}
+.phone-frame::before{
+  content:"";position:absolute;left:-3px;top:118px;width:3px;height:36px;
+  border-radius:3px 0 0 3px;background:#334155;
+  box-shadow:0 48px 0 #334155;
+}
+.phone-frame::after{
+  content:"";position:absolute;right:-3px;top:148px;width:3px;height:58px;
+  border-radius:0 3px 3px 0;background:#334155;
+}
+.phone-screen{
+  position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;
+  background:#EDEDED;display:flex;flex-direction:column;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+}
+
+/* iOS Status Bar + Dynamic Island */
+.ios-status{
+  position:relative;z-index:30;height:44px;padding:0 22px;flex:none;
+  display:flex;align-items:center;justify-content:space-between;
+  background:#EDEDED;color:#111;font-size:12.5px;font-weight:700;letter-spacing:-.01em;
+}
+.ios-island{
+  position:absolute;left:50%;top:10px;transform:translateX(-50%);
+  width:88px;height:24px;border-radius:999px;background:#090D16;
+  display:flex;align-items:center;justify-content:flex-end;padding-right:8px;
+}
+.ios-island::after{
+  content:"";width:7px;height:7px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#3B82F6,#111827 70%);
+}
+.ios-icons{display:flex;align-items:center;gap:5px}
+
+/* iOS WeChat Push Notification Banner */
+.wx-banner{
+  position:absolute;left:10px;right:10px;top:46px;z-index:40;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(15,23,42,.08);border-radius:18px;
+  padding:10px 12px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 14px 32px -8px rgba(15,23,42,.26),0 2px 6px rgba(15,23,42,.08);
+  transform:translateY(-135%) scale(.94);opacity:0;pointer-events:none;
+  transition:transform .38s cubic-bezier(.22,1.15,.36,1),opacity .26s ease;
+}
+.wx-banner.show{transform:translateY(0) scale(1);opacity:1;pointer-events:auto;cursor:pointer}
+.wx-banner-ico{
+  width:34px;height:34px;border-radius:9px;background:#07C160;flex:none;
+  display:flex;align-items:center;justify-content:center;color:#fff;
+}
+.wx-banner-body{min-width:0;flex:1}
+.wx-banner-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px}
+.wx-banner-app{font-size:12.5px;font-weight:700;color:#111}
+.wx-banner-time{font-size:10.5px;color:#8E8E93}
+.wx-banner-txt{
+  font-size:12px;line-height:1.35;color:#2C2C2E;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+
+/* WeChat Views Container (List <-> Chat slide transition) */
+.wx-viewport{position:relative;flex:1;overflow:hidden;background:#EDEDED}
+.wx-view{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  transition:transform .42s cubic-bezier(.25,.9,.3,1);
+}
+.wx-view-list{background:#FFFFFF;z-index:10;transform:translateX(0)}
+.wx-viewport.in-chat .wx-view-list{transform:translateX(-28%)}
+.wx-view-chat{
+  background:#EDEDED;z-index:20;transform:translateX(100%);
+  box-shadow:-10px 0 26px rgba(0,0,0,.10);
+}
+.wx-viewport.in-chat .wx-view-chat{transform:translateX(0)}
+
+/* WeChat Top Navbar */
+.wx-nav{
+  height:42px;padding:0 14px;flex:none;background:#EDEDED;
+  border-bottom:1px solid #DCDCDC;
+  display:flex;align-items:center;justify-content:space-between;color:#191919;
+}
+.wx-nav-title{font-size:15.5px;font-weight:600;letter-spacing:.01em}
+.wx-nav-actions{display:flex;align-items:center;gap:14px;color:#191919}
+.wx-nav-back{
+  border:none;background:transparent;padding:4px 6px 4px 0;color:#191919;
+  display:inline-flex;align-items:center;gap:2px;font-size:14px;
+}
+.wx-nav-center{text-align:center;line-height:1.18}
+.wx-nav-center b{display:block;font-size:14.5px;font-weight:600;color:#191919}
+.wx-nav-center span{display:block;font-size:10px;color:#7F7F7F;font-weight:500}
+
+/* WeChat Chat List */
+.wx-search-bar{
+  padding:7px 10px;background:#EDEDED;border-bottom:1px solid #E5E5E5;flex:none;
+}
+.wx-search-pill{
+  height:28px;border-radius:6px;background:#fff;color:#9B9B9B;font-size:12px;
+  display:flex;align-items:center;justify-content:center;gap:5px;
+}
+.wx-list{flex:1;overflow-y:auto;background:#fff}
+.wx-row{
+  position:relative;display:flex;align-items:center;gap:11px;padding:11px 14px;
+  background:#fff;cursor:pointer;transition:background .22s;
+}
+.wx-row::after{
+  content:"";position:absolute;left:67px;right:0;bottom:0;height:1px;background:#EFEFEF;
+}
+.wx-row.hero-row{background:#F7F9FC}
+.wx-row.hero-row.flash{background:#EAF8F0}
+.wx-avatar{
+  position:relative;width:42px;height:42px;border-radius:7px;flex:none;
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;
+}
+.wx-avatar.wecom{background:linear-gradient(135deg,#2563EB,#1D4ED8)}
+.wx-avatar.file{background:linear-gradient(135deg,#07C160,#059669)}
+.wx-avatar.grp1{background:linear-gradient(135deg,#475569,#334155)}
+.wx-avatar.grp2{background:linear-gradient(135deg,#0EA5E9,#0284C7)}
+.wx-avatar.sub{background:linear-gradient(135deg,#3B82F6,#2563EB)}
+.wx-unread{
+  position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;
+  border-radius:999px;background:#FA5151;color:#fff;font-size:10.5px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  transform:scale(0);opacity:0;transition:transform .28s cubic-bezier(.34,1.56,.64,1),opacity .2s;
+}
+.wx-unread.on{transform:scale(1);opacity:1}
+.wx-row-main{min-width:0;flex:1}
+.wx-row-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.wx-row-name{
+  font-size:14px;font-weight:500;color:#191919;display:flex;align-items:center;gap:4px;
+  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.wx-corp-tag{font-size:10.5px;font-weight:600;color:#E68A00;flex:none}
+.wx-row-time{font-size:10.5px;color:#B2B2B2;flex:none}
+.wx-row-msg{
+  font-size:12px;color:#888888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.wx-row.hero-row.flash .wx-row-msg{color:#191919;font-weight:500}
+
+/* Simulated finger tap ripple on list item */
+.wx-tap-dot{
+  position:absolute;right:56px;top:50%;width:26px;height:26px;
+  margin-top:-13px;border-radius:50%;
+  background:rgba(7,193,96,.24);border:2px solid rgba(7,193,96,.85);
+  transform:scale(.4);opacity:0;pointer-events:none;
+}
+.wx-tap-dot.active{animation:wxTap .78s ease-out forwards}
+@keyframes wxTap{
+  0%{transform:scale(.4);opacity:0}
+  25%{transform:scale(1);opacity:1}
+  70%{transform:scale(1.55);opacity:.55}
+  100%{transform:scale(1.9);opacity:0}
+}
+
+/* WeChat Bottom Tabbar */
+.wx-tabbar{
+  height:52px;flex:none;background:#F7F7F7;border-top:1px solid #E5E5E5;
+  display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding-bottom:2px;
+}
+.wx-tab{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:10px;color:#191919;position:relative;
+}
+.wx-tab.on{color:#07C160;font-weight:600}
+.wx-tab-dot{
+  position:absolute;top:2px;left:55%;min-width:14px;height:14px;padding:0 3px;
+  border-radius:999px;background:#FA5151;color:#fff;font-size:9px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  transform:scale(0);opacity:0;transition:transform .24s cubic-bezier(.34,1.56,.64,1),opacity .2s;
+}
+.wx-tab-dot.on{transform:scale(1);opacity:1}
+
+/* WeChat Chat Detail View */
+.wx-chat-scroll{
+  flex:1;overflow-y:auto;padding:12px 12px 16px;
+  display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;
+}
+.wx-chat-scroll::-webkit-scrollbar{width:0;height:0}
+.wx-chat-time{
+  align-self:center;font-size:10.5px;color:#9A9A9A;background:rgba(0,0,0,.04);
+  padding:2px 8px;border-radius:4px;
+}
+.wx-msg-item{
+  display:flex;align-items:flex-start;gap:9px;
+  animation:wxMsgPop .34s cubic-bezier(.22,1.1,.36,1) both;
+}
+@keyframes wxMsgPop{
+  0%{opacity:0;transform:translateY(12px) scale(.96)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+.wx-msg-ava{
+  width:34px;height:34px;border-radius:6px;flex:none;
+  background:linear-gradient(135deg,#2563EB,#1D4ED8);
+  display:flex;align-items:center;justify-content:center;color:#fff;
+}
+.wx-msg-bubble{
+  position:relative;max-width:222px;background:#FFFFFF;border-radius:6px;
+  padding:9px 11px;color:#191919;font-size:12.5px;line-height:1.5;
+  box-shadow:0 1px 1px rgba(0,0,0,.05);
+}
+.wx-msg-bubble::before{
+  content:"";position:absolute;left:-5px;top:12px;width:10px;height:10px;
+  background:#FFFFFF;transform:rotate(45deg);border-radius:1px;
+}
+.wx-msg-chip{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;margin-bottom:5px;
+}
+.wx-msg-chip.agent{background:#EFF6FF;color:#1D4ED8}
+.wx-msg-chip.ticket{background:#FEF3C7;color:#B45309}
+.wx-msg-chip.drive{background:#ECFDF5;color:#047857}
+.wx-msg-chip.ci{background:#F3E8FF;color:#6D28D9}
+.wx-msg-chip.sim{background:#E0F2FE;color:#0369A1}
+.wx-msg-txt{position:relative;z-index:1;word-break:break-word}
+.wx-msg-foot{
+  margin-top:6px;padding-top:5px;border-top:1px solid #F1F5F9;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  font-size:10px;color:#94A3B8;
+}
+.wx-chat-input{
+  height:48px;padding:0 10px;flex:none;background:#F7F7F7;border-top:1px solid #E5E5E5;
+  display:flex;align-items:center;gap:8px;color:#191919;
+}
+.wx-input-box{
+  flex:1;height:32px;border-radius:6px;background:#fff;border:1px solid #E5E5E5;
+  padding:0 10px;display:flex;align-items:center;font-size:11.5px;color:#A1A1AA;
+}
+.ios-home-bar{
+  height:18px;flex:none;background:#F7F7F7;
+  display:flex;align-items:center;justify-content:center;
+}
+.ios-home-bar span{width:108px;height:4px;border-radius:999px;background:#111;opacity:.85}
+.wx-studio-cap{
+  margin-top:12px;font-size:12px;color:var(--muted);
+  display:inline-flex;align-items:center;gap:6px;
+}
+
 /* Sections */
 section{padding:72px 0}
 .sec-alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -276,7 +628,7 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
 .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding-top:24px}
 
 @media (max-width:1024px){
-  .hero-grid,.code-layout,.core-grid{grid-template-columns:1fr}
+  .hero-grid,.code-layout,.core-grid,.wx-stage{grid-template-columns:1fr}
   .cmp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bento,.steps-grid,.pain-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -284,8 +636,15 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
   .nav-links{display:none}
   .hero{padding:42px 0 52px}
   section{padding:52px 0}
+  .wx-preview-sec{padding:20px 0 52px}
+  .wx-stage{padding:18px;gap:22px}
+  .phone-frame{width:300px;height:596px;border-radius:42px}
   .cmp-grid,.bento,.steps-grid,.pain-grid,.core-grid{grid-template-columns:1fr}
   .cta-band{padding:32px 24px}
+}
+@media (prefers-reduced-motion:reduce){
+  .wx-msg-item,.wx-tap-dot.active{animation:none}
+  .wx-view,.wx-banner,.wx-unread,.wx-tab-dot{transition:none}
 }
 </style>
 </head>
@@ -301,14 +660,15 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
       <span class="domain-pill mono">MIT 开源</span>
     </a>
     <nav class="nav-links" aria-label="主导航">
+      <a href="#preview">效果预览</a>
       <a href="#painpoints">痛点与核心</a>
       <a href="#compare">方案对比</a>
       <a href="#features">核心能力</a>
       <a href="#steps">三步接入</a>
       <a href="#examples">API 示例</a>
-      <a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
     </nav>
     <div class="nav-cta">
+      <a class="btn sm" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer" title="查看 GitHub 开源仓库 xuliang2024/wechat-notify-agent"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>GitHub</a>
       <a class="btn ghost sm" href="/console?mode=register">注册账号</a>
       <a class="btn pri sm" href="/console">进入控制台 →</a>
     </div>
@@ -329,7 +689,7 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
         </p>
         <div class="hero-actions">
           <a class="btn pri lg" href="/console?mode=register">3 分钟免费接入</a>
-          <a class="btn lg" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">GitHub 源码 / 自托管 ↗</a>
+          <a class="btn lg" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>GitHub 源码 / 自托管 ↗</a>
           <a class="btn ghost lg" href="#examples">查看 curl 示例</a>
         </div>
         <div class="trust-row">
@@ -372,6 +732,259 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
           <div class="wx-meta">
             <span id="demo-to">接收人：alice</span>
             <span class="mono" id="demo-idem">Idempotency-Key: task-done-01</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="preview" class="wx-preview-sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-tag">微信实景演示</span>
+        <h2>一条请求发出，手机微信里长什么样？</h2>
+        <p>不必安装额外客户端，也不用守在终端前。下方用纯 HTML 实时还原个人微信接收过程——从系统横幅弹窗、聊天列表红点置顶，到自动进入会话逐条送达。</p>
+      </div>
+
+      <div class="wx-stage">
+        <div class="wx-director">
+          <div class="wx-player-bar" aria-label="演示播放控制">
+            <div class="wx-player-top">
+              <div class="wx-status">
+                <span class="wx-live-dot" id="wx-live-dot" aria-hidden="true"></span>
+                <span id="wx-status-text">自动演示中</span>
+                <span class="wx-timecode mono" id="wx-timecode">00:00 / 00:21</span>
+              </div>
+              <div class="wx-ctrl-btns">
+                <button type="button" class="wx-cbtn" id="wx-btn-play" aria-label="暂停或继续演示">⏸ 暂停</button>
+                <button type="button" class="wx-cbtn" id="wx-btn-replay" aria-label="重新播放演示">↺ 重播</button>
+                <button type="button" class="wx-cbtn sim" id="wx-btn-sim">⚡ 模拟发一条</button>
+              </div>
+            </div>
+            <div class="wx-seek" id="wx-seek" role="slider" tabindex="0" aria-label="演示进度条" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="wx-seek-fill" id="wx-seek-fill"></div>
+              <div class="wx-seek-ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+            </div>
+          </div>
+
+          <div class="wx-term" aria-label="实时 API 请求联动">
+            <div class="wx-term-head">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="mono wx-term-badge" id="wx-term-badge">准备发送</span>
+            </div>
+            <pre class="wx-term-cmd mono" id="wx-term-cmd"></pre>
+            <div class="wx-term-foot mono">
+              <span id="wx-pipe-route">POST /v1/messages → 企业微信通道</span>
+              <span class="wx-pipe-state" id="wx-pipe-state">等待触发</span>
+            </div>
+          </div>
+
+          <div class="wx-scenes" id="wx-scenes" role="tablist" aria-label="演示分镜列表">
+            <button type="button" class="wx-scene on" data-scene="0" role="tab" aria-selected="true">
+              <span class="wx-scene-num mono">01</span>
+              <span class="wx-scene-body">
+                <span class="wx-scene-title"><span>微信列表弹窗 + 红点提醒</span><span class="wx-scene-tag">列表页</span></span>
+                <span class="wx-scene-desc">Agent 跑完发出请求，手机顶部弹出微信横幅，WeCom Notify 置顶亮起未读红点。</span>
+              </span>
+              <span class="wx-scene-bar"></span>
+            </button>
+            <button type="button" class="wx-scene" data-scene="1" role="tab" aria-selected="false">
+              <span class="wx-scene-num mono">02</span>
+              <span class="wx-scene-body">
+                <span class="wx-scene-title"><span>点进会话 · Agent 任务回执</span><span class="wx-scene-tag">会话页</span></span>
+                <span class="wx-scene-desc">点击进入企业微信应用会话，完整查看测试结果与发布就绪提醒。</span>
+              </span>
+              <span class="wx-scene-bar"></span>
+            </button>
+            <button type="button" class="wx-scene" data-scene="2" role="tab" aria-selected="false">
+              <span class="wx-scene-num mono">03</span>
+              <span class="wx-scene-body">
+                <span class="wx-scene-title"><span>工单超时催办即时推送</span><span class="wx-scene-tag">业务告警</span></span>
+                <span class="wx-scene-desc">工单系统回调触发推送，客户补充截图后秒级弹入个人微信。</span>
+              </span>
+              <span class="wx-scene-bar"></span>
+            </button>
+            <button type="button" class="wx-scene" data-scene="3" role="tab" aria-selected="false">
+              <span class="wx-scene-num mono">04</span>
+              <span class="wx-scene-body">
+                <span class="wx-scene-title"><span>钉盘文件与对账数据变动</span><span class="wx-scene-tag">数据同步</span></span>
+                <span class="wx-scene-desc">重要报表上传或目录变动，精准推送给指定成员，不错过关键更新。</span>
+              </span>
+              <span class="wx-scene-bar"></span>
+            </button>
+            <button type="button" class="wx-scene" data-scene="4" role="tab" aria-selected="false">
+              <span class="wx-scene-num mono">05</span>
+              <span class="wx-scene-body">
+                <span class="wx-scene-title"><span>CI/CD 生产发布同步回执</span><span class="wx-scene-tag">部署上线</span></span>
+                <span class="wx-scene-desc">流水线收尾推送 prod 上线结果，所有发布记录自动沉淀在微信中。</span>
+              </span>
+              <span class="wx-scene-bar"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="wx-studio">
+          <div class="phone-frame" aria-label="个人微信界面实时模拟">
+            <div class="phone-screen">
+              <div class="ios-status">
+                <span id="wx-phone-clock">18:42</span>
+                <div class="ios-island" aria-hidden="true"></div>
+                <div class="ios-icons" aria-hidden="true">
+                  <svg width="15" height="11" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+                  <svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0"/><path d="M4.2 7a5.8 5.8 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg>
+                  <svg width="22" height="11" viewBox="0 0 25 12" fill="none"><rect x=".8" y=".8" width="20.4" height="10.4" rx="2.6" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="15.2" height="6.8" rx="1.2" fill="currentColor"/><path d="M22.8 4.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </div>
+              </div>
+
+              <div class="wx-banner" id="wx-banner" role="button" tabindex="0" aria-label="微信新消息横幅">
+                <div class="wx-banner-ico" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 4C5.36 4 2 6.69 2 10c0 1.89 1.08 3.57 2.78 4.66L4 17.5l3.08-1.54c.76.22 1.57.34 2.42.34.33 0 .66-.02.98-.06A5.6 5.6 0 0 1 10 14c0-3.31 3.13-6 7-6 .15 0 .3.01.44.02C16.65 5.67 13.39 4 9.5 4zm-2.3 4.8a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm4.6 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/><path d="M17 9.5c-3.31 0-6 2.13-6 4.75S13.69 19 17 19c.68 0 1.33-.09 1.94-.26L21.5 20l-.64-2.25A4.6 4.6 0 0 0 23 14.25c0-2.62-2.69-4.75-6-4.75zm-2 4.1a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7zm4 0a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7z"/></svg>
+                </div>
+                <div class="wx-banner-body">
+                  <div class="wx-banner-top">
+                    <span class="wx-banner-app">微信 · WeCom Notify</span>
+                    <span class="wx-banner-time" id="wx-banner-time">现在</span>
+                  </div>
+                  <div class="wx-banner-txt" id="wx-banner-txt">重构与 75 项测试全部通过，可以切流量了</div>
+                </div>
+              </div>
+
+              <div class="wx-viewport" id="wx-viewport">
+                <!-- View 1: WeChat Conversation List -->
+                <div class="wx-view wx-view-list">
+                  <div class="wx-nav">
+                    <span style="width:36px"></span>
+                    <span class="wx-nav-title" id="wx-list-title">微信</span>
+                    <div class="wx-nav-actions" aria-hidden="true">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                    </div>
+                  </div>
+                  <div class="wx-search-bar" aria-hidden="true">
+                    <div class="wx-search-pill">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                      <span>搜索</span>
+                    </div>
+                  </div>
+                  <div class="wx-list">
+                    <div class="wx-row hero-row" id="wx-hero-row" role="button" tabindex="0">
+                      <div class="wx-avatar wecom">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+                        <span class="wx-unread" id="wx-unread-badge">1</span>
+                      </div>
+                      <div class="wx-row-main">
+                        <div class="wx-row-top">
+                          <span class="wx-row-name"><span>WeCom Notify</span><span class="wx-corp-tag">@企业微信</span></span>
+                          <span class="wx-row-time" id="wx-hero-time">18:36</span>
+                        </div>
+                        <div class="wx-row-msg" id="wx-hero-preview">通道校验通过，等待新任务通知...</div>
+                      </div>
+                      <span class="wx-tap-dot" id="wx-tap-dot" aria-hidden="true"></span>
+                    </div>
+
+                    <div class="wx-row">
+                      <div class="wx-avatar file" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                      </div>
+                      <div class="wx-row-main">
+                        <div class="wx-row-top">
+                          <span class="wx-row-name">文件传输助手</span>
+                          <span class="wx-row-time">17:50</span>
+                        </div>
+                        <div class="wx-row-msg">[文件] docker-compose.yml</div>
+                      </div>
+                    </div>
+
+                    <div class="wx-row">
+                      <div class="wx-avatar grp1" aria-hidden="true">研</div>
+                      <div class="wx-row-main">
+                        <div class="wx-row-top">
+                          <span class="wx-row-name">核心服务发布值班群 (6)</span>
+                          <span class="wx-row-time">16:25</span>
+                        </div>
+                        <div class="wx-row-msg">Carol: 今晚灰度切量前发下群里</div>
+                      </div>
+                    </div>
+
+                    <div class="wx-row">
+                      <div class="wx-avatar grp2" aria-hidden="true">产</div>
+                      <div class="wx-row-main">
+                        <div class="wx-row-top">
+                          <span class="wx-row-name">产品与客户工单协同</span>
+                          <span class="wx-row-time">14:12</span>
+                        </div>
+                        <div class="wx-row-msg">Bob: 客户反馈的新截图已上传工单</div>
+                      </div>
+                    </div>
+
+                    <div class="wx-row">
+                      <div class="wx-avatar sub" aria-hidden="true">订</div>
+                      <div class="wx-row-main">
+                        <div class="wx-row-top">
+                          <span class="wx-row-name">订阅号消息</span>
+                          <span class="wx-row-time">昨天</span>
+                        </div>
+                        <div class="wx-row-msg">[3条] 技术周刊：AI Agent 工程实践</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="wx-tabbar" aria-hidden="true">
+                    <div class="wx-tab on">
+                      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.82 2 11.5c0 2.52 1.3 4.78 3.38 6.32L4.5 21l3.66-1.83c1.19.35 2.48.55 3.84.55 5.52 0 10-3.82 10-8.22C22 6.82 17.52 3 12 3z"/></svg>
+                      <span>微信</span>
+                      <span class="wx-tab-dot" id="wx-tab-badge">1</span>
+                    </div>
+                    <div class="wx-tab">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                      <span>通讯录</span>
+                    </div>
+                    <div class="wx-tab">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                      <span>发现</span>
+                    </div>
+                    <div class="wx-tab">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg>
+                      <span>我</span>
+                    </div>
+                  </div>
+                  <div class="ios-home-bar" aria-hidden="true"><span></span></div>
+                </div>
+
+                <!-- View 2: WeChat Chat Detail -->
+                <div class="wx-view wx-view-chat">
+                  <div class="wx-nav">
+                    <button type="button" class="wx-nav-back" id="wx-btn-back" aria-label="返回微信聊天列表">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                      <span>微信</span>
+                    </button>
+                    <div class="wx-nav-center">
+                      <b>WeCom Notify</b>
+                      <span>企业微信 · 官方推送通道</span>
+                    </div>
+                    <div class="wx-nav-actions" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                    </div>
+                  </div>
+
+                  <div class="wx-chat-scroll" id="wx-chat-scroll" aria-live="polite">
+                    <div class="wx-chat-time">今天 18:42</div>
+                  </div>
+
+                  <div class="wx-chat-input" aria-hidden="true">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a3.5 3.5 0 0 1 0 5M12.5 7.5a6.5 6.5 0 0 1 0 9"/></svg>
+                    <div class="wx-input-box">单向通知通道 · 无需回复激活</div>
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/></svg>
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                  </div>
+                  <div class="ios-home-bar" aria-hidden="true"><span></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="wx-studio-cap">
+            <span class="pulse-dot" style="width:6px;height:6px;box-shadow:none"></span>
+            <span>纯 HTML/CSS 微信实景模拟 · 支持点击进度条或直接操作手机界面</span>
           </div>
         </div>
       </div>
@@ -602,7 +1215,7 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
         </div>
         <div class="cta-btns">
           <a class="btn white lg" href="/console?mode=register">立即进入控制台</a>
-          <a class="btn dark-ghost lg" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">GitHub 开源仓库 ↗</a>
+          <a class="btn dark-ghost lg" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>GitHub 开源仓库 ↗</a>
         </div>
       </div>
     </div>
@@ -611,9 +1224,9 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
 
 <footer>
   <div class="wrap foot">
-    <span><strong>WeCom Notify</strong> · MIT Open Source — 免费开源的企业微信推送网关（公益体验站 <a href="https://botcall.me" class="mono" style="text-decoration:underline">botcall.me</a>）</span>
+    <span><strong>WeCom Notify</strong> · MIT Open Source — <a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer" class="mono" style="text-decoration:underline">xuliang2024/wechat-notify-agent</a>（公益体验站 <a href="https://botcall.me" class="mono" style="text-decoration:underline">botcall.me</a>）</span>
     <div style="display:flex;gap:18px;flex-wrap:wrap">
-      <a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">GitHub 源码</a>
+      <a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">GitHub 开源仓库 ↗</a>
       <a href="/console">控制台首页</a>
       <a href="/console?mode=register">注册账号</a>
       <a href="/healthz">服务健康检查</a>
@@ -785,6 +1398,7 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
     useDemoOrigin = !useDemoOrigin;
     renderDemo();
     renderCode();
+    if (window.__wxRefreshOrigin) window.__wxRefreshOrigin();
   });
 
   document.getElementById('copy-code').addEventListener('click', function () {
@@ -799,6 +1413,464 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
 
   renderDemo('agent');
   renderCode();
+
+  /* ===== WeChat Video-Like Preview Timeline Engine ===== */
+  (function initWeChatVideoPreview() {
+    var SCENES = [
+      {
+        start: 0, end: 4400,
+        view: 'list',
+        label: 'Agent 结果',
+        chip: 'agent',
+        msgid: 'msg_8f2a9c',
+        time: '18:42',
+        bannerAt: 1100,
+        bannerEnd: 3350,
+        tapAt: 3550,
+        msgIndex: 0,
+        bannerTxt: '重构与 75 项测试全部通过，可以切流量了',
+        msgText: '重构与 75 项测试全部通过，可以切流量了。\n构建耗时 3m18s，无新增警告。',
+        cmd: function (base) {
+          return '<span class="hl-c"># 场景 01：AI Agent 任务结束触发推送</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"重构与 75 项测试全部通过，可以切流量了"}\'</span>';
+        },
+        deliveredText: 'Worker 投递成功 · 180ms → 微信横幅弹出'
+      },
+      {
+        start: 4400, end: 8400,
+        view: 'chat',
+        label: 'Agent 结果',
+        chip: 'agent',
+        msgid: 'msg_8f2a9c',
+        time: '18:42',
+        bannerAt: -1,
+        bannerEnd: -1,
+        msgIndex: 0,
+        cmd: function (base) {
+          return '<span class="hl-c"># 场景 02：用户点开微信通知，直达完整执行回执</span>\n<span class="hl-k">HTTP/1.1 202 Accepted</span>\n<span class="hl-s">{"id":"msg_8f2a9c","status":"sent","delivered_to":["alice"]}</span>';
+        },
+        deliveredText: '状态：sent · Idempotency-Key 已落库防重'
+      },
+      {
+        start: 8400, end: 12500,
+        view: 'chat',
+        label: '工单通知',
+        chip: 'ticket',
+        msgid: 'msg_41b92e',
+        time: '18:43',
+        bannerAt: 9300,
+        bannerEnd: 11700,
+        msgIndex: 1,
+        bannerTxt: '[工单 #4821] 客户补充了报错截图，请在 30 分钟内跟进处理',
+        msgText: '[工单 #4821] 客户补充了报错截图，请在 30 分钟内跟进处理。',
+        cmd: function (base) {
+          return '<span class="hl-c"># 场景 03：工单系统 Webhook 转发至个人微信</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"[工单 #4821] 客户补充了报错截图..."}\'</span>';
+        },
+        deliveredText: 'Worker 投递成功 · 142ms → 会话实时弹入'
+      },
+      {
+        start: 12500, end: 16600,
+        view: 'chat',
+        label: '钉盘变动',
+        chip: 'drive',
+        msgid: 'msg_9e03fa',
+        time: '18:44',
+        bannerAt: 13400,
+        bannerEnd: 15800,
+        msgIndex: 2,
+        bannerTxt: '[钉盘变动] /财务对账/2026-11结算明细.xlsx 已更新（+18 条）',
+        msgText: '[钉盘变动] /财务对账/2026-11结算明细.xlsx 已更新，本月汇总新增 18 条记录。',
+        cmd: function (base) {
+          return '<span class="hl-c"># 场景 04：钉盘文件变动与数据同步通知</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice","carol"],"content":"[钉盘变动] 结算明细已更新"}\'</span>';
+        },
+        deliveredText: 'Worker 投递成功 · 2 位成员全部送达'
+      },
+      {
+        start: 16600, end: 21000,
+        view: 'chat',
+        label: 'CI 部署',
+        chip: 'ci',
+        msgid: 'msg_c41d0e',
+        time: '18:45',
+        bannerAt: 17500,
+        bannerEnd: 20000,
+        msgIndex: 3,
+        bannerTxt: 'order-service v2.14.0 已成功部署到 prod，健康检查 4/4 通过',
+        msgText: 'order-service v2.14.0 已成功部署到 prod，健康检查 4/4 通过。',
+        cmd: function (base) {
+          return '<span class="hl-c"># 场景 05：CI 流水线同步等待终态（async: false）</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice","bob"],"content":"order-service 已部署到 prod","async":false}\'</span>';
+        },
+        deliveredText: '同步返回 200 OK · status: sent (210ms)'
+      }
+    ];
+
+    var SCRIPT_MSGS = [
+      { revealAt: 1100, chip: 'agent', label: 'Agent 任务结果', msgid: 'msg_8f2a9c', time: '18:42', text: SCENES[0].msgText },
+      { revealAt: 9300, chip: 'ticket', label: '工单催办', msgid: 'msg_41b92e', time: '18:43', text: SCENES[2].msgText },
+      { revealAt: 13400, chip: 'drive', label: '钉盘与数据', msgid: 'msg_9e03fa', time: '18:44', text: SCENES[3].msgText },
+      { revealAt: 17500, chip: 'ci', label: 'CI 部署上线', msgid: 'msg_c41d0e', time: '18:45', text: SCENES[4].msgText }
+    ];
+
+    var SIM_SAMPLES = [
+      '夜跑数据清洗完成：共处理 128,400 行，异常 0 条，耗时 41s。',
+      '服务器监控恢复：api-node-02 CPU 已回落至 24%，响应正常。',
+      'Claude Code 已完成 PR #108 单测补充，全部 42 项通过。'
+    ];
+
+    var TOTAL_MS = 21000;
+    var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var elapsedMs = reducedMotion ? 17500 : 0;
+    var playing = !reducedMotion;
+    var inViewport = true;
+    var lastFrame = 0;
+    var simCount = 0;
+    var customBannerUntil = 0;
+    var customBannerText = '';
+
+    var stateCache = {
+      sceneIdx: -1,
+      view: '',
+      listArrived: null,
+      tapTriggered: false,
+      bannerKey: '',
+      msgCount: -1,
+      pipePhase: ''
+    };
+
+    var elLiveDot = document.getElementById('wx-live-dot');
+    var elStatusText = document.getElementById('wx-status-text');
+    var elTimecode = document.getElementById('wx-timecode');
+    var elBtnPlay = document.getElementById('wx-btn-play');
+    var elBtnReplay = document.getElementById('wx-btn-replay');
+    var elBtnSim = document.getElementById('wx-btn-sim');
+    var elSeek = document.getElementById('wx-seek');
+    var elSeekFill = document.getElementById('wx-seek-fill');
+    var elTermBadge = document.getElementById('wx-term-badge');
+    var elTermCmd = document.getElementById('wx-term-cmd');
+    var elPipeState = document.getElementById('wx-pipe-state');
+    var elScenes = Array.prototype.slice.call(document.querySelectorAll('#wx-scenes .wx-scene'));
+    var elClock = document.getElementById('wx-phone-clock');
+    var elBanner = document.getElementById('wx-banner');
+    var elBannerTxt = document.getElementById('wx-banner-txt');
+    var elViewport = document.getElementById('wx-viewport');
+    var elListTitle = document.getElementById('wx-list-title');
+    var elHeroRow = document.getElementById('wx-hero-row');
+    var elUnread = document.getElementById('wx-unread-badge');
+    var elTabBadge = document.getElementById('wx-tab-badge');
+    var elHeroTime = document.getElementById('wx-hero-time');
+    var elHeroPreview = document.getElementById('wx-hero-preview');
+    var elTapDot = document.getElementById('wx-tap-dot');
+    var elBtnBack = document.getElementById('wx-btn-back');
+    var elChatScroll = document.getElementById('wx-chat-scroll');
+
+    if (!elViewport) return;
+
+    function fmtTime(ms) {
+      var s = Math.floor(Math.max(0, ms) / 1000);
+      return '00:' + (s < 10 ? '0' : '') + s;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>');
+    }
+
+    function makeMsgEl(item) {
+      var wrap = document.createElement('div');
+      wrap.className = 'wx-msg-item';
+      wrap.innerHTML =
+        '<div class="wx-msg-ava" aria-hidden="true">' +
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>' +
+        '</div>' +
+        '<div class="wx-msg-bubble">' +
+          '<span class="wx-msg-chip ' + item.chip + '">' + escapeHtml(item.label) + '</span>' +
+          '<div class="wx-msg-txt">' + escapeHtml(item.text) + '</div>' +
+          '<div class="wx-msg-foot mono"><span>企业微信推送</span><span>' + escapeHtml(item.msgid) + ' · ' + escapeHtml(item.time) + '</span></div>' +
+        '</div>';
+      return wrap;
+    }
+
+    function getSceneIndex(t) {
+      for (var i = 0; i < SCENES.length; i++) {
+        if (t >= SCENES[i].start && t < SCENES[i].end) return i;
+      }
+      return SCENES.length - 1;
+    }
+
+    function updatePlayChrome() {
+      elBtnPlay.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+      elStatusText.textContent = playing ? '自动演示中' : '已暂停';
+      elLiveDot.classList.toggle('paused', !playing);
+    }
+
+    function syncChatMessages(targetCount, forceReset) {
+      if (!forceReset && stateCache.msgCount === targetCount) return;
+      var existing = elChatScroll.querySelectorAll('.wx-msg-item[data-script="1"]');
+      if (forceReset || existing.length > targetCount) {
+        var all = elChatScroll.querySelectorAll('.wx-msg-item');
+        all.forEach(function (n) { n.remove(); });
+        for (var i = 0; i < targetCount; i++) {
+          var node = makeMsgEl(SCRIPT_MSGS[i]);
+          node.setAttribute('data-script', '1');
+          elChatScroll.appendChild(node);
+        }
+      } else {
+        for (var j = existing.length; j < targetCount; j++) {
+          var nextNode = makeMsgEl(SCRIPT_MSGS[j]);
+          nextNode.setAttribute('data-script', '1');
+          elChatScroll.appendChild(nextNode);
+        }
+      }
+      stateCache.msgCount = targetCount;
+      elChatScroll.scrollTop = elChatScroll.scrollHeight;
+    }
+
+    function renderAt(t, forceAll) {
+      var pct = Math.min(100, Math.max(0, (t / TOTAL_MS) * 100));
+      elSeekFill.style.width = pct.toFixed(2) + '%';
+      elSeek.setAttribute('aria-valuenow', String(Math.round(pct)));
+      elTimecode.textContent = fmtTime(t) + ' / ' + fmtTime(TOTAL_MS);
+
+      var sIdx = getSceneIndex(t);
+      var sc = SCENES[sIdx];
+
+      // Update per-scene progress bars
+      for (var i = 0; i < elScenes.length; i++) {
+        var bar = elScenes[i].querySelector('.wx-scene-bar');
+        var item = SCENES[i];
+        if (i < sIdx) {
+          bar.style.width = '100%';
+        } else if (i === sIdx) {
+          var sp = ((t - item.start) / (item.end - item.start)) * 100;
+          bar.style.width = Math.min(100, Math.max(0, sp)).toFixed(1) + '%';
+        } else {
+          bar.style.width = '0%';
+        }
+      }
+
+      // Scene-level updates
+      if (forceAll || stateCache.sceneIdx !== sIdx) {
+        stateCache.sceneIdx = sIdx;
+        elScenes.forEach(function (btn, idx) {
+          var on = idx === sIdx;
+          btn.classList.toggle('on', on);
+          btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        elTermCmd.innerHTML = sc.cmd(baseUrl());
+        elClock.textContent = sc.time;
+      }
+
+      // Terminal delivery phase inside each scene (frame-synced with bannerAt)
+      var offset = t - sc.start;
+      var doneOffset = sc.bannerAt >= 0 ? (sc.bannerAt - sc.start) : 0;
+      var queueOffset = Math.round(doneOffset * 0.45);
+      var phaseKey = sIdx + ':' + (doneOffset === 0 ? 'done' : (offset < queueOffset ? 'send' : (offset < doneOffset ? 'queue' : 'done')));
+      if (forceAll || stateCache.pipePhase !== phaseKey) {
+        stateCache.pipePhase = phaseKey;
+        if (phaseKey.indexOf(':send') > -1) {
+          elTermBadge.textContent = 'POST /v1/messages';
+          elTermBadge.classList.remove('ok');
+          elPipeState.textContent = '请求发送中...';
+        } else if (phaseKey.indexOf(':queue') > -1) {
+          elTermBadge.textContent = '202 queued';
+          elTermBadge.classList.remove('ok');
+          elPipeState.textContent = 'Worker 领取 · 复用 token';
+        } else {
+          elTermBadge.textContent = '● sent';
+          elTermBadge.classList.add('ok');
+          elPipeState.textContent = sc.deliveredText;
+        }
+      }
+
+      // View transition: list <-> chat
+      if (forceAll || stateCache.view !== sc.view) {
+        stateCache.view = sc.view;
+        elViewport.classList.toggle('in-chat', sc.view === 'chat');
+      }
+
+      // List state (unread badge & highlight)
+      var listArrived = t >= 1100;
+      var unreadOn = listArrived && sc.view === 'list';
+      var listKey = String(listArrived) + ':' + String(unreadOn);
+      if (forceAll || stateCache.listArrived !== listKey) {
+        stateCache.listArrived = listKey;
+        elListTitle.textContent = unreadOn ? '微信(1)' : '微信';
+        elUnread.classList.toggle('on', unreadOn);
+        elTabBadge.classList.toggle('on', unreadOn);
+        elHeroRow.classList.toggle('flash', unreadOn);
+        elHeroTime.textContent = listArrived ? '刚刚' : '18:36';
+        elHeroPreview.textContent = listArrived
+          ? '[Agent 结果] 重构与 75 项测试全部通过，可以切流量了'
+          : '通道校验通过，等待新任务通知...';
+      }
+
+      // Simulated finger tap ripple right before entering chat
+      var shouldTap = sIdx === 0 && t >= sc.tapAt && t < sc.end - 120;
+      if (shouldTap && !stateCache.tapTriggered) {
+        stateCache.tapTriggered = true;
+        elTapDot.classList.remove('active');
+        void elTapDot.offsetWidth;
+        elTapDot.classList.add('active');
+      } else if (!shouldTap && stateCache.tapTriggered) {
+        stateCache.tapTriggered = false;
+        elTapDot.classList.remove('active');
+      }
+
+      // Chat message bubbles up to current timestamp
+      var count = 0;
+      for (var m = 0; m < SCRIPT_MSGS.length; m++) {
+        if (t >= SCRIPT_MSGS[m].revealAt) count++;
+      }
+      syncChatMessages(count, !!forceAll);
+
+      // Notification banner
+      var nowWall = performance.now();
+      var bannerShow = false;
+      var bannerText = '';
+      if (nowWall < customBannerUntil) {
+        bannerShow = true;
+        bannerText = customBannerText;
+      } else if (sc.bannerAt >= 0 && t >= sc.bannerAt && t < sc.bannerEnd) {
+        bannerShow = true;
+        bannerText = sc.bannerTxt;
+      }
+      var bKey = bannerShow ? ('1:' + bannerText) : '0';
+      if (forceAll || stateCache.bannerKey !== bKey) {
+        stateCache.bannerKey = bKey;
+        if (bannerShow) {
+          elBannerTxt.textContent = bannerText;
+          elBanner.classList.add('show');
+        } else {
+          elBanner.classList.remove('show');
+        }
+      }
+    }
+
+    function jumpTo(ms, resetChat) {
+      elapsedMs = Math.max(0, Math.min(TOTAL_MS - 1, ms));
+      renderAt(elapsedMs, !!resetChat);
+    }
+
+    function tick(now) {
+      if (!lastFrame) lastFrame = now;
+      var dt = Math.min(80, now - lastFrame);
+      lastFrame = now;
+      if (playing && inViewport && !document.hidden) {
+        elapsedMs += dt;
+        if (elapsedMs >= TOTAL_MS) {
+          elapsedMs = 0;
+          renderAt(0, true);
+        } else {
+          renderAt(elapsedMs, false);
+        }
+      } else if (customBannerUntil > 0 && now >= customBannerUntil) {
+        customBannerUntil = 0;
+        renderAt(elapsedMs, false);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    elBtnPlay.addEventListener('click', function () {
+      playing = !playing;
+      updatePlayChrome();
+    });
+
+    elBtnReplay.addEventListener('click', function () {
+      playing = true;
+      updatePlayChrome();
+      jumpTo(0, true);
+    });
+
+    elScenes.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = parseInt(btn.dataset.scene, 10) || 0;
+        var target = SCENES[idx].start + 10;
+        jumpTo(target, idx === 0);
+      });
+    });
+
+    elSeek.addEventListener('click', function (e) {
+      var rect = elSeek.getBoundingClientRect();
+      var ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      jumpTo(ratio * TOTAL_MS, true);
+    });
+
+    elSeek.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); jumpTo((elapsedMs + 2000) % TOTAL_MS, true); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); jumpTo(Math.max(0, elapsedMs - 2000), true); }
+      if (e.key === ' ') { e.preventDefault(); playing = !playing; updatePlayChrome(); }
+    });
+
+    // Direct interactive controls inside the phone mockup
+    function openChatInteractive() {
+      if (elapsedMs < SCENES[1].start) {
+        jumpTo(SCENES[1].start + 50, false);
+      }
+    }
+    elHeroRow.addEventListener('click', openChatInteractive);
+    elBanner.addEventListener('click', openChatInteractive);
+    elBtnBack.addEventListener('click', function () {
+      playing = false;
+      updatePlayChrome();
+      jumpTo(1600, false);
+    });
+
+    // Interactive "Simulate Sending One Right Now" button
+    elBtnSim.addEventListener('click', function () {
+      var sample = SIM_SAMPLES[simCount % SIM_SAMPLES.length];
+      simCount++;
+      var d = new Date();
+      var hh = (d.getHours() < 10 ? '0' : '') + d.getHours();
+      var mm = (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+      var nowStr = hh + ':' + mm;
+      var msgId = 'msg_sim' + (100 + simCount);
+
+      if (elapsedMs < SCENES[1].start) {
+        jumpTo(SCENES[1].start + 50, false);
+      }
+
+      var simEl = makeMsgEl({
+        chip: 'sim',
+        label: '实时模拟通知',
+        msgid: msgId,
+        time: nowStr,
+        text: sample
+      });
+      elChatScroll.appendChild(simEl);
+      elChatScroll.scrollTop = elChatScroll.scrollHeight;
+
+      customBannerText = sample;
+      customBannerUntil = performance.now() + 2600;
+      stateCache.bannerKey = '1:' + sample;
+      elBannerTxt.textContent = sample;
+      elBanner.classList.add('show');
+
+      elTermCmd.innerHTML =
+        '<span class="hl-c"># 手动触发模拟请求（纯前端实景预览）</span>\n' +
+        'curl -X POST <span class="hl-s">' + baseUrl() + '/v1/messages</span> \\\n' +
+        '  -d <span class="hl-s">\'{"to":["alice"],"content":"' + escapeHtml(sample) + '"}\'</span>';
+      elTermBadge.textContent = '● sent';
+      elTermBadge.classList.add('ok');
+      elPipeState.textContent = '模拟消息已弹入微信 · ' + msgId;
+    });
+
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        inViewport = entries[0] ? entries[0].isIntersecting : true;
+      }, { threshold: 0.15 });
+      io.observe(document.getElementById('preview'));
+    }
+
+    window.__wxRefreshOrigin = function () {
+      renderAt(elapsedMs, true);
+    };
+
+    updatePlayChrome();
+    renderAt(elapsedMs, true);
+    requestAnimationFrame(tick);
+  })();
 })();
 </script>
 </body>

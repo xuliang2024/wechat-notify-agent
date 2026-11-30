@@ -8,9 +8,10 @@ async def test_happy_path(env):
 
 
 async def test_landing_and_console_routes(env):
+    repo = "https://github.com/xuliang2024/wechat-notify-agent"
     home = await env.client.get("/")
     assert home.status == 200
-    assert "全部直接发到个人微信" in home.text and "/console" in home.text and "MIT" in home.text
+    assert "全部直接发到个人微信" in home.text and "/console" in home.text and "MIT" in home.text and repo in home.text
 
     hz = await env.client.get("/healthz")
     assert hz.status == 200 and hz.json()["service"] == "wecom-notify"
@@ -18,5 +19,5 @@ async def test_landing_and_console_routes(env):
     for path in ("/console", "/console/", "/login"):
         r = await env.client.get(path)
         assert r.status == 200, path
-        assert "WeCom Notify 控制台首页" in r.text, path
+        assert "WeCom Notify 控制台首页" in r.text and repo in r.text, path
 
