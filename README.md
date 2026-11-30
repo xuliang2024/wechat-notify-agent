@@ -11,6 +11,23 @@
 - **开源自托管（推荐）**：1 条 `docker compose up -d` 部署在自己的服务器，凭据与数据完全由自己掌控。
 - **在线公益演示站**：**[https://botcall.me](https://botcall.me)**（无需部署，注册即可直接体验完整功能）。
 
+![WeCom Notify 项目首页预览](docs/screenshots/landing.png)
+
+---
+
+## 界面预览
+
+| 控制台首页（运行概览与快捷 curl） | 3 分钟接入向导（一键复制配置给 Agent） |
+| :---: | :---: |
+| ![控制台首页](docs/screenshots/console-overview.png) | ![接入向导：一键配置 Agent](docs/screenshots/wizard-agent.png) |
+
+<details>
+<summary>点击展开：发送调试台（成员点选 + 实时返回 202 与投递终态）</summary>
+
+![发送调试台](docs/screenshots/playground.png)
+
+</details>
+
 ---
 
 ## 为什么做 WeCom Notify？
