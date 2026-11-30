@@ -2,26 +2,38 @@
 
 # WeCom Notify (`wechat-notify-agent`)
 
-**免费开源的企业微信消息推送网关 —— 一条 HTTP 请求，让 AI Agent 与自动化脚本的结果直达个人微信**
+**免费开源的企业微信消息推送网关（Server酱 / PushPlus 自托管替代）—— 一条 HTTP 请求，让 AI Agent 与自动化脚本的结果直达个人微信**
+
+*Self-hosted WeCom / WeChat push notification gateway via a single HTTP call — built for Claude Code, Codex, Cursor, CI/CD, Python scripts, and alerts.*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED.svg)](docker-compose.yml)
 [![Live Demo](https://img.shields.io/badge/公益体验站-botcall.me-10B981.svg)](https://botcall.me)
 
-[在线体验](https://botcall.me) · [界面预览](#界面预览) · [Docker 一键自托管](#docker-一键自托管) · [AI Agent 接入](#ai-agent-与自动化接入) · [API 速查](#api-速查) · [常见问题](#常见问题)
+[在线体验](https://botcall.me) · [适用场景](#适用场景) · [界面预览](#界面预览) · [Docker 一键自托管](#docker-一键自托管) · [AI Agent 接入](#ai-agent-与自动化接入) · [API 速查](#api-速查) · [常见问题](#常见问题)
 
 </div>
 
 ---
 
-AI Agent 跑完任务、CI/CD 完成部署、工单催办或钉盘文件变动，结果往往散落在终端和各个后台里。**WeCom Notify** 借由企业微信官方通道，把「配置一次企业微信应用」封装成开箱即用的消息推送网关：
+AI Agent 跑完长任务、模型训练结束、CI/CD 完成部署、服务器触发告警或业务工单催办，结果往往散落在终端和各个后台里。**WeCom Notify** 借由企业微信官方通道（无需公众号，个人免营业执照即可免费注册），把「配置一次企业微信应用」封装成开箱即用的消息推送网关：
 
-- 填一次企业微信应用凭据，拿一把 `wk_live_` API Key；
-- 之后任何能发 HTTP 请求的工具（Claude Code、Cursor、Codex、GitHub Actions、定时脚本、业务 Webhook），一条 `curl` 就能把结果**可靠弹窗到个人微信**；
+- 填一次企业微信应用凭据（或群机器人 Webhook），拿一把 `wk_live_` API Key；
+- 之后任何能发 HTTP 请求的工具（Claude Code、Cursor、Codex、OpenClaw、Python 脚本、GitHub Actions、定时任务、监控告警与业务 Webhook），一条 `curl` 就能把结果**免费、可靠地弹窗到个人微信**；
 - **完全免费开源（MIT）**：支持一条 `docker compose up -d` 私有自托管，也提供免部署的 **[公益体验站 botcall.me](https://botcall.me)**。
 
 ![WeCom Notify 项目首页预览](docs/screenshots/landing.png)
+
+---
+
+## 适用场景
+
+- **AI 编程 / AI Agent 任务提醒**：配合 Claude Code（`Stop` / `Notification` Hook）、Cursor、Codex、OpenClaw，长任务跑完、测试通过或等待人工确认时微信即时提醒。
+- **Server酱 / PushPlus 免费开源自托管替代**：不受每日免费条数限制，无需依赖第三方转发，个人免费开通企业微信并通过「微信插件」免公众号直达个人微信。
+- **深度学习训练与定时脚本通知**：PyTorch / LLM 模型训练结束或异常报错、Python 爬虫、crontab、青龙面板 / NAS 定时任务，用几行标准库代码或 `curl` 即可推送结果。
+- **CI/CD 部署回执与服务器监控告警**：GitHub Actions / GitLab CI 发布通知、VPS / 服务状态告警、工单催办与业务 Webhook 统一转发到个人微信或企业微信群。
+- **多项目企业微信推送统一网关**：集中加密保管 Secret、跨 Worker 串行复用 `access_token`、统一固定出口 IP 避免反复折腾 `errcode 60020`（企业可信 IP），并内置幂等防重与单人限流保护。
 
 ---
 
@@ -29,10 +41,10 @@ AI Agent 跑完任务、CI/CD 完成部署、工单催办或钉盘文件变动�
 
 ### 方案对比
 
-| 维度 | 微信 iLink Bot | Server酱 / 公众号 | 自己手写调用脚本 | **WeCom Notify（本项目）** |
+| 维度 | 微信 iLink Bot | Server酱 / PushPlus / 公众号 | 自己手写调用脚本 | **WeCom Notify（本项目）** |
 |---|---|---|---|---|
-| **会话窗口 / 配额** | 受限 24h 会话窗口，需先激活 | 免费额度低（如 5 条/天） | 无窗口限制 | **官方通道直达个人微信，无 24h 窗口限制** |
-| **并发 `access_token`** | — | — | 多脚本并发刷新易互相踢失效 | **跨 Worker 全局串行刷新与缓存复用** |
+| **会话窗口 / 配额** | 受限 24h 会话窗口，需先激活 | 免费额度低（如 5 条/天）或依赖第三方实名 | 无窗口限制 | **官方通道直达个人微信，无 24h 窗口限制** |
+| **并发 `access_token`** | — | — | 多脚本并发刷新易触发限频或踩坑 | **跨 Worker 全局串行刷新与缓存复用** |
 | **防重与可靠投递** | — | — | 超时重发缺幂等，易连推两条 | **`Idempotency-Key` 幂等 + 退避重试 + 15 分钟防重** |
 | **失败与超频可见性** | 难追溯 | 难按团队分发 | 只拿 `errcode` 数字，单人超频静默丢弃 | **明确终态（含 `partial`）+ 单人限流保护 + 人话 `fix`** |
 | **密钥安全与部署** | 第三方托管 | 第三方托管 | Secret 常散落明文脚本 | **AES-256-GCM 加密 + Key 仅存哈希 + Docker 自托管** |
@@ -190,7 +202,7 @@ export WECOM_NOTIFY_KEY="wk_live_你的密钥"
 ```
 
 <details>
-<summary>点击展开：Python 标准库 / GitHub Actions / 工单回调示例</summary>
+<summary>点击展开：Python 训练/脚本通知 · GitHub Actions · 服务器告警与回调示例</summary>
 
 **Python（零第三方依赖）**：
 
@@ -295,14 +307,28 @@ curl -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \
 ## 常见问题
 
 <details>
-<summary><b>Q1：个人没有公司营业执照，也能用企业微信通道吗？</b></summary>
+<summary><b>Q1：个人没有公司营业执照、也没有微信公众号，也能免费推送到个人微信吗？</b></summary>
 
-可以。企业微信支持个人直接免费创建团队并建立自建应用，不强制要求企业认证即可调用自建应用消息发送接口，并通过「微信插件」在个人微信中接收消息。
+可以。企业微信支持个人直接免费创建团队并建立自建应用，不强制要求企业认证即可调用自建应用消息发送接口，并通过「微信插件」在个人微信中直接接收弹窗消息。
 
 </details>
 
 <details>
-<summary><b>Q2：接口返回 <code>sent</code> 且有 <code>wecom_msgid</code>，但个人微信没弹窗？</b></summary>
+<summary><b>Q2：相比 Server酱、PushPlus 或轻量脚本（如 wecomchan），WeCom Notify 多了什么？</b></summary>
+
+WeCom Notify 同样利用企业微信免费直达个人微信，但按生产级消息网关设计：自带可视化 Web 控制台与 3 分钟接入向导（支持通讯录成员一键勾选与 Agent 配置一键复制）、跨 Worker 串行 `access_token` 缓存、PostgreSQL `SKIP LOCKED` 异步队列、`Idempotency-Key` 幂等防重、指数退避重试、单人限流保护、AES-256-GCM 密钥加密，以及把企业微信 `errcode` 翻译成人话排查路径的错误契约。
+
+</details>
+
+<details>
+<summary><b>Q3：遇到 <code>errcode 60020</code>（<code>IP_NOT_TRUSTED</code> / 企业可信 IP）怎么处理？</b></summary>
+
+使用企业微信**自建应用**通道时，企业微信要求把调用方服务器的公网出口 IP 填入管理后台「应用管理 → 对应应用 → 企业可信 IP」白名单中；如果是动态公网 IP 或不想维护白名单，也可以在本系统直接新建**企业微信群机器人 Webhook** 通道，无需配置可信 IP。
+
+</details>
+
+<details>
+<summary><b>Q4：接口返回 <code>sent</code> 且有 <code>wecom_msgid</code>，但个人微信没弹窗？</b></summary>
 
 请依次检查两项设置：
 1. 个人微信是否已扫描企业微信后台「我的企业 → 微信插件」二维码完成关注；
@@ -311,14 +337,14 @@ curl -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \
 </details>
 
 <details>
-<summary><b>Q3：自托管后如何安全轮换 <code>WECOM_MASTER_KEY</code>？</b></summary>
+<summary><b>Q5：自托管后如何安全轮换 <code>WECOM_MASTER_KEY</code>？</b></summary>
 
 不要直接覆盖原 `WECOM_MASTER_KEY`（否则旧通道密文无法解密）。将环境变量切换为 `WECOM_MASTER_KEYS="2:<新密钥hex>,1:<旧密钥hex>"` 重启服务，并在控制台通道页对已有通道点一次「重新验证」，即可平滑升级为新版本密钥加密。
 
 </details>
 
 <details>
-<summary><b>Q4：免费公益演示站 <code>botcall.me</code> 和自托管有什么区别？</b></summary>
+<summary><b>Q6：免费公益演示站 <code>botcall.me</code> 和自托管有什么区别？</b></summary>
 
 代码完全一致。如果你只是想快速试跑体验，可以直接用 [botcall.me](https://botcall.me)；若用于生产业务、敏感通知或希望企业微信 Secret 完全留在自有内网/服务器中，强烈建议使用上方的 Docker Compose 一键自托管。
 
