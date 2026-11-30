@@ -2,254 +2,546 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WeCom Notify — 免费开源的企业微信推送网关，结果直达个人微信</title>
-<meta name="description" content="免费开源（MIT）的 AI Agent 与自动化脚本消息推送网关，支持 Docker 一键自托管，亦提供 botcall.me 公益演示站。借由企业微信官方通道，一条 HTTP 请求让结果直达个人微信。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WeCom Notify — 一条 HTTP，直达个人微信</title>
+<meta name="description" content="免费开源（MIT）企业微信推送网关，支持 Docker 一键自托管与 botcall.me 公益演示。一条 HTTP 请求，让 Agent 结果与业务通知直达个人微信。">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563EB'/%3E%3Cpath d='M21.5 13a5.5 5.5 0 1 0-11 0c0 5.5-2.5 7.5-2.5 7.5h16s-2.5-2-2.5-7.5' fill='none' stroke='%23fff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14.3 23.5a2 2 0 0 0 3.4 0' fill='none' stroke='%23fff' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#F8FAFC;--surface:#FFFFFF;--surface-2:#F1F5F9;--ink:#0F172A;--dim:#334155;--muted:#64748B;
   --line:#E2E8F0;--line-strong:#CBD5E1;
   --pri:#2563EB;--pri-hover:#1D4ED8;--pri-soft:#EFF6FF;--pri-ring:rgba(37,99,235,.16);
-  --ok:#059669;--ok-bg:#ECFDF5;--ok-bd:#A7F3D0;
+  --wx:#07C160;--ok:#059669;--ok-bg:#ECFDF5;--ok-bd:#A7F3D0;
+  --err:#DC2626;--err-bg:#FEF2F2;--err-bd:#FECACA;
   --warn:#D97706;--warn-bg:#FFFBEB;
   --dark:#0B1120;--dark-2:#111A2E;--dark-line:rgba(148,163,184,.18);
-  --radius:14px;--shadow-sm:0 1px 2px rgba(15,23,42,.05);
-  --shadow-md:0 10px 30px -10px rgba(15,23,42,.1),0 2px 6px rgba(15,23,42,.04);
-  --shadow-lg:0 24px 56px -18px rgba(15,23,42,.18);
+  --radius:16px;--shadow-sm:0 1px 2px rgba(15,23,42,.05);
+  --shadow-md:0 12px 32px -12px rgba(15,23,42,.11),0 2px 6px rgba(15,23,42,.04);
+  --shadow-lg:0 28px 60px -20px rgba(15,23,42,.18);
+  --ease-spring:cubic-bezier(.22,1.15,.36,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
-  margin:0;background:var(--bg);color:var(--ink);
-  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
-  -webkit-font-smoothing:antialiased;
+  margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
 }
+body.menu-open{overflow:hidden}
 a{color:inherit;text-decoration:none}
-button{font:inherit;cursor:pointer}
+button,input{font:inherit}
+button{cursor:pointer}
 .mono{font-family:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace}
 .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
 
-/* Header */
-.nav-wrap{
-  position:sticky;top:0;z-index:40;
-  background:rgba(248,250,252,.96);
-  border-bottom:1px solid rgba(226,232,240,.9);
+/* ===== Ambient Background & Scroll Progress ===== */
+.scroll-progress{
+  position:fixed;top:0;left:0;height:2.5px;width:0%;z-index:80;pointer-events:none;
+  background:linear-gradient(90deg,#2563EB,#0EA5E9,#07C160);
+  box-shadow:0 0 10px rgba(37,99,235,.45);
+  transition:width .08s linear;
 }
-.nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}
-.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.bg-canvas{
+  position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+}
+.bg-grid{
+  position:absolute;inset:0;
+  background-image:radial-gradient(rgba(15,23,42,.075) 1px,transparent 1px);
+  background-size:26px 26px;
+  mask-image:radial-gradient(ellipse 80% 55% at 50% 12%,#000 35%,transparent 100%);
+  -webkit-mask-image:radial-gradient(ellipse 80% 55% at 50% 12%,#000 35%,transparent 100%);
+}
+.orb{
+  position:absolute;border-radius:50%;filter:blur(76px);opacity:.48;will-change:transform;
+}
+.orb-1{
+  width:520px;height:420px;top:-140px;right:-80px;
+  background:radial-gradient(circle,rgba(37,99,235,.28),rgba(14,165,233,.08) 60%,transparent 75%);
+  animation:orbFloatA 16s ease-in-out infinite alternate;
+}
+.orb-2{
+  width:460px;height:380px;top:60px;left:-120px;
+  background:radial-gradient(circle,rgba(7,193,96,.22),rgba(16,185,129,.06) 60%,transparent 75%);
+  animation:orbFloatB 19s ease-in-out infinite alternate;
+}
+@keyframes orbFloatA{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  100%{transform:translate3d(-36px,28px,0) scale(1.08)}
+}
+@keyframes orbFloatB{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  100%{transform:translate3d(42px,-22px,0) scale(1.06)}
+}
+
+/* ===== Header ===== */
+.nav-wrap{
+  position:sticky;top:0;z-index:50;
+  background:rgba(248,250,252,.78);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(226,232,240,.65);
+  transition:background .25s ease,box-shadow .25s ease,border-color .25s ease;
+}
+.nav-wrap.scrolled{
+  background:rgba(255,255,255,.92);
+  border-bottom-color:rgba(226,232,240,.95);
+  box-shadow:0 8px 28px -16px rgba(15,23,42,.12);
+}
+.nav{height:64px;display:flex;align-items:center;justify-content:space-between;gap:18px;transition:height .25s ease}
+.nav-wrap.scrolled .nav{height:58px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
 .logo{
   width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2563EB,#1D4ED8);
-  display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px -4px rgba(37,99,235,.45);flex:none;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 18px -4px rgba(37,99,235,.5);flex:none;
+  transition:transform .28s var(--ease-spring);
 }
-.brand-name{font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.brand:hover .logo{transform:rotate(-8deg) scale(1.06)}
+.brand-name{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 .domain-pill{
-  font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;
+  font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;
   background:var(--pri-soft);color:var(--pri);border:1px solid #BFDBFE;white-space:nowrap;
 }
-.nav-links{display:flex;align-items:center;gap:28px;color:var(--dim);font-size:14px;font-weight:500}
-.nav-links a{transition:color .15s}
-.nav-links a:hover{color:var(--pri)}
-.nav-cta{display:flex;align-items:center;gap:10px}
-
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  min-height:42px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:600;
+.nav-links{
+  display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;
+  background:rgba(241,245,249,.85);border:1px solid rgba(226,232,240,.9);
+  position:relative;
+}
+.nav-links a{
+  position:relative;z-index:1;padding:6px 14px;border-radius:999px;
+  font-size:13.5px;font-weight:600;color:var(--dim);white-space:nowrap;
+  transition:color .2s ease;
+}
+.nav-links a:hover,.nav-links a.active{color:var(--pri)}
+.nav-links a.active{background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.07)}
+.nav-cta{display:flex;align-items:center;gap:9px;flex:none}
+.nav-menu-btn{
+  display:none;width:40px;height:40px;padding:0;border-radius:10px;
   border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
-  transition:all .15s ease;white-space:nowrap;box-shadow:var(--shadow-sm);
+  align-items:center;justify-content:center;flex:none;box-shadow:var(--shadow-sm);
 }
-.btn:hover{background:var(--surface-2);border-color:#94A3B8}
-.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 8px 20px -6px rgba(37,99,235,.5)}
-.btn.pri:hover{background:var(--pri-hover);border-color:var(--pri-hover);transform:translateY(-1px)}
+.nav-menu-btn .ico-close{display:none}
+.nav-menu-btn[aria-expanded="true"] .ico-open{display:none}
+.nav-menu-btn[aria-expanded="true"] .ico-close{display:block}
+.mobile-nav-backdrop{
+  display:none;position:fixed;inset:58px 0 0;z-index:45;
+  background:rgba(15,23,42,.36);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+}
+.mobile-nav-backdrop.open{display:block}
+.mobile-nav{
+  display:none;position:fixed;left:0;right:0;top:58px;z-index:46;
+  background:var(--surface);border-bottom:1px solid var(--line);
+  box-shadow:0 20px 44px -12px rgba(15,23,42,.22);
+  padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px));
+}
+.mobile-nav.open{display:flex;flex-direction:column;gap:12px;animation:dropIn .22s var(--ease-out)}
+@keyframes dropIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.mobile-nav-links{display:flex;flex-direction:column;gap:2px}
+.mobile-nav-links a{
+  display:flex;align-items:center;justify-content:space-between;
+  min-height:44px;padding:0 12px;border-radius:10px;font-size:15px;font-weight:600;color:var(--ink);
+}
+.mobile-nav-links a:hover{background:var(--surface-2);color:var(--pri)}
+.mobile-nav-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.mobile-nav-actions .btn{width:100%;min-height:42px}
+.mobile-nav-actions .btn.full{grid-column:1/-1}
+
+/* ===== Buttons ===== */
+.btn{
+  position:relative;overflow:hidden;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:42px;padding:0 18px;border-radius:11px;font-size:14px;font-weight:600;
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  transition:transform .2s var(--ease-spring),background .18s,border-color .18s,box-shadow .2s;
+  white-space:nowrap;box-shadow:var(--shadow-sm);
+}
+.btn:hover{background:var(--surface-2);border-color:#94A3B8;transform:translateY(-1.5px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn .arr{display:inline-block;transition:transform .22s var(--ease-spring)}
+.btn:hover .arr{transform:translateX(3px)}
+.btn.pri{
+  background:linear-gradient(135deg,#2563EB 0%,#1D4ED8 100%);border-color:#1D4ED8;color:#fff;
+  box-shadow:0 10px 24px -8px rgba(37,99,235,.55);
+}
+.btn.pri:hover{box-shadow:0 14px 30px -8px rgba(37,99,235,.68);filter:brightness(1.04)}
+.btn.pri::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.28) 50%,transparent 75%);
+  transform:translateX(-120%);
+  animation:btnShimmer 4.5s ease-in-out infinite;
+}
+@keyframes btnShimmer{
+  0%,68%{transform:translateX(-120%)}
+  100%{transform:translateX(120%)}
+}
 .btn.lg{min-height:48px;padding:0 22px;font-size:15px;border-radius:12px}
-.btn.sm{min-height:36px;padding:0 14px;font-size:13px;border-radius:8px}
-.btn.ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--dim)}
-.btn.ghost:hover{background:rgba(15,23,42,.05);color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:13px;border-radius:9px}
+.btn.ghost{background:rgba(255,255,255,.72);border-color:var(--line);box-shadow:none;color:var(--dim)}
+.btn.ghost:hover{background:#fff;border-color:var(--pri);color:var(--pri)}
 
-/* Hero */
-.hero{
-  position:relative;padding:64px 0 72px;
-  background:
-    radial-gradient(900px 440px at 85% -10%, rgba(37,99,235,.10), transparent 60%),
-    radial-gradient(700px 360px at 10% 10%, rgba(16,185,129,.08), transparent 60%);
+/* ===== Reveal Animation ===== */
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .48s var(--ease-out),transform .48s var(--ease-out)}
+.reveal.in{opacity:1;transform:none}
+.reveal[data-delay="1"]{transition-delay:.06s}
+.reveal[data-delay="2"]{transition-delay:.12s}
+.reveal[data-delay="3"]{transition-delay:.18s}
+
+/* ===== Spotlight Card Shared ===== */
+.spot-card{
+  position:relative;overflow:hidden;
+  --mx:50%;--my:50%;
 }
-.hero-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:44px;align-items:center}
+.spot-card::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:radial-gradient(280px circle at var(--mx) var(--my),rgba(37,99,235,.09),transparent 70%);
+  opacity:0;transition:opacity .3s ease;
+}
+.spot-card:hover::before{opacity:1}
+.spot-card > *{position:relative;z-index:1}
+
+/* ===== Hero ===== */
+.hero{position:relative;padding:54px 0 64px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:44px;align-items:center}
 .eyebrow{
-  display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;
-  background:#fff;border:1px solid var(--line);box-shadow:var(--shadow-sm);
-  font-size:12.5px;font-weight:600;color:var(--dim);margin-bottom:20px;
+  display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:999px;
+  background:rgba(255,255,255,.92);border:1px solid var(--line);box-shadow:var(--shadow-sm);
+  font-size:12.5px;font-weight:600;color:var(--dim);margin-bottom:22px;
 }
-.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(16,185,129,.18)}
+.pulse-dot{
+  position:relative;width:8px;height:8px;border-radius:50%;background:var(--wx);flex:none;
+}
+.pulse-dot::after{
+  content:"";position:absolute;inset:-4px;border-radius:50%;
+  border:2px solid rgba(7,193,96,.55);
+  animation:ping 2s cubic-bezier(0,0,.2,1) infinite;
+}
+@keyframes ping{
+  0%{transform:scale(.8);opacity:.9}
+  80%,100%{transform:scale(2.1);opacity:0}
+}
 .hero h1{
-  margin:0 0 18px;font-size:clamp(32px,4.2vw,48px);line-height:1.15;letter-spacing:-.03em;font-weight:800;color:var(--ink);
+  margin:0 0 18px;font-size:clamp(30px,3.75vw,45px);line-height:1.2;letter-spacing:-.03em;font-weight:850;color:var(--ink);
 }
+.hero-line{display:inline-flex;align-items:baseline;flex-wrap:nowrap;white-space:nowrap}
+.rotator-wrap{
+  display:inline-flex;vertical-align:bottom;position:relative;overflow:hidden;height:1.18em;
+  padding:0 3px 0 0;color:var(--pri);
+}
+.rotator-word{
+  display:inline-block;
+  transition:transform .42s var(--ease-spring),opacity .32s ease;
+}
+.rotator-word.out{transform:translateY(-85%);opacity:0}
+.rotator-word.enter{transform:translateY(85%);opacity:0;transition:none}
 .hero h1 em{
-  font-style:normal;
-  background:linear-gradient(120deg,#2563EB 0%,#0EA5E9 50%,#059669 100%);
+  font-style:normal;display:inline-block;
+  background:linear-gradient(110deg,#2563EB 0%,#0EA5E9 35%,#07C160 70%,#2563EB 100%);
+  background-size:220% 100%;
   -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:textFlow 7s linear infinite;
 }
-.hero-sub{margin:0 0 28px;font-size:17px;line-height:1.7;color:var(--dim);max-width:560px}
-.hero-sub strong{color:var(--ink);font-weight:600}
-.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px}
-.trust-row{
-  display:flex;flex-wrap:wrap;gap:10px 20px;font-size:13px;color:var(--muted);
-  padding-top:20px;border-top:1px solid var(--line);
+@keyframes textFlow{
+  0%{background-position:0% 50%}
+  100%{background-position:220% 50%}
 }
-.trust-item{display:inline-flex;align-items:center;gap:6px}
-.trust-item svg{color:var(--ok);flex:none}
+.hero-sub{
+  margin:0 0 28px;font-size:18px;line-height:1.55;color:var(--dim);font-weight:500;
+}
+.hero-actions{display:flex;flex-wrap:wrap;gap:11px;margin-bottom:26px}
+.hero-pills{display:flex;flex-wrap:wrap;gap:8px}
+.hpill{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+  background:rgba(255,255,255,.85);border:1px solid var(--line);
+  font-size:12.5px;font-weight:600;color:var(--dim);
+  transition:border-color .2s,transform .2s var(--ease-spring);
+}
+.hpill:hover{border-color:#93C5FD;transform:translateY(-1px)}
+.hpill svg{color:var(--wx);flex:none}
 
-/* Hero interactive card */
+/* ===== Hero Live Pipeline Card ===== */
 .demo-shell{
-  background:var(--surface);border:1px solid var(--line);border-radius:20px;
-  padding:18px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:14px;
+  min-width:0;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:22px;padding:18px;
+  box-shadow:var(--shadow-lg),0 0 0 1px rgba(255,255,255,.8) inset;
+  display:flex;flex-direction:column;gap:13px;
 }
-.demo-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.demo-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.demo-tabs{
+  position:relative;display:inline-flex;flex-wrap:nowrap;gap:2px;padding:3px;
+  border-radius:10px;background:var(--surface-2);border:1px solid var(--line);
+  max-width:100%;overflow-x:auto;scrollbar-width:none;
+}
+.demo-tabs::-webkit-scrollbar{display:none}
+.tab-slider{
+  position:absolute;top:3px;left:3px;height:calc(100% - 6px);border-radius:7px;
+  background:var(--ink);box-shadow:0 3px 10px -2px rgba(15,23,42,.35);
+  transition:transform .32s var(--ease-spring),width .32s var(--ease-spring);
+  pointer-events:none;z-index:0;
+}
 .dtab{
-  border:1px solid var(--line);background:var(--surface-2);color:var(--dim);
-  font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:8px;
+  position:relative;z-index:1;border:none;background:transparent;color:var(--dim);
+  font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:7px;white-space:nowrap;
+  transition:color .2s ease;
 }
-.dtab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.dtab.on{color:#fff}
+.send-mini{
+  border:1px solid #BFDBFE;background:var(--pri-soft);color:var(--pri);
+  font-size:12px;font-weight:700;padding:6px 11px;border-radius:9px;
+  display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+  transition:all .18s var(--ease-spring);
+}
+.send-mini:hover{background:var(--pri);border-color:var(--pri);color:#fff;transform:scale(1.03)}
+.send-mini:active{transform:scale(.95)}
+
 .term-card{
-  background:var(--dark);border-radius:14px;padding:16px 18px;color:#E2E8F0;
-  border:1px solid var(--dark-line);position:relative;
+  background:var(--dark);border-radius:14px;padding:15px 17px;color:#E2E8F0;
+  border:1px solid var(--dark-line);position:relative;overflow:hidden;min-width:0;
 }
-.term-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px;color:#94A3B8}
-.dots{display:flex;gap:6px}
-.dots i{width:9px;height:9px;border-radius:50%;display:block;background:#334155}
+.term-card::after{
+  content:"";position:absolute;top:0;bottom:0;left:-40%;width:38%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(59,130,246,.22),transparent);
+  opacity:0;
+}
+.term-card.scan::after{animation:termScan .55s ease-out}
+@keyframes termScan{
+  0%{left:-40%;opacity:1}
+  100%{left:110%;opacity:0}
+}
+.term-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;font-size:11.5px;color:#94A3B8}
+.dots{display:flex;gap:6px;flex:none}
+.dots i{width:9px;height:9px;border-radius:50%;display:block}
 .dots i:first-child{background:#EF4444}.dots i:nth-child(2){background:#F59E0B}.dots i:nth-child(3){background:#10B981}
-.term-pre{margin:0;font-size:12.5px;line-height:1.65;white-space:pre-wrap;word-break:break-all;color:#E2E8F0}
-.hl-k{color:#93C5FD}.hl-s{color:#86EFAC}.hl-m{color:#FCD34D}.hl-c{color:#94A3B8}
-.pipe-line{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:8px 14px;border-radius:10px;background:var(--pri-soft);border:1px solid #DBEAFE;font-size:12px;color:#1E40AF;
+.term-pre{margin:0;font-size:12.2px;line-height:1.62;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;color:#E2E8F0}
+.hl-k{color:#93C5FD}.hl-s{color:#86EFAC}.hl-m{color:#FCD34D}.hl-c{color:#64748B}
+
+/* Dynamic Signal Pipeline */
+.pipe-track{
+  position:relative;display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:6px;
+  padding:9px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);
+  font-size:11.5px;font-weight:700;color:var(--muted);overflow:hidden;
 }
-.pipe-step{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.pipe-node{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  padding:4px 8px;border-radius:8px;background:#fff;border:1px solid var(--line);
+  transition:all .26s var(--ease-spring);white-space:nowrap;
+}
+.pipe-node.lit{
+  border-color:#93C5FD;color:var(--pri);background:var(--pri-soft);
+  box-shadow:0 0 0 3px rgba(37,99,235,.12);transform:scale(1.03);
+}
+.pipe-node.done{
+  border-color:var(--ok-bd);color:var(--ok);background:var(--ok-bg);
+  box-shadow:0 0 0 3px rgba(7,193,96,.15);transform:scale(1.03);
+}
+.pipe-rail{
+  position:relative;width:28px;height:3px;border-radius:99px;background:#CBD5E1;overflow:hidden;
+}
+.pipe-rail i{
+  position:absolute;inset:0;width:55%;border-radius:99px;
+  background:linear-gradient(90deg,transparent,#2563EB,#07C160);
+  transform:translateX(-120%);
+}
+.pipe-rail.flow i{animation:railFlow .45s ease-out forwards}
+@keyframes railFlow{
+  0%{transform:translateX(-120%)}
+  100%{transform:translateX(220%)}
+}
+
 .wx-card{
-  background:#F8FAFC;border:1px solid var(--line);border-radius:14px;padding:14px 16px;
-  display:flex;flex-direction:column;gap:8px;
+  background:linear-gradient(180deg,#F8FAFC 0%,#FFFFFF 100%);
+  border:1px solid var(--line);border-radius:14px;padding:13px 15px;
+  display:flex;flex-direction:column;gap:8px;min-width:0;
+  transition:border-color .3s,box-shadow .3s,transform .3s var(--ease-spring);
 }
-.wx-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px}
+.wx-card.pop{
+  border-color:rgba(7,193,96,.55);
+  box-shadow:0 0 0 4px rgba(7,193,96,.12),0 10px 24px -12px rgba(7,193,96,.35);
+  animation:wxCardPop .42s var(--ease-spring);
+}
+@keyframes wxCardPop{
+  0%{transform:scale(.97)}
+  55%{transform:scale(1.015)}
+  100%{transform:scale(1)}
+}
+.wx-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;font-size:12.5px}
 .wx-app{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--ink)}
-.wx-badge{width:22px;height:22px;border-radius:6px;background:#07C160;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.wx-badge{
+  width:22px;height:22px;border-radius:6px;background:var(--wx);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;
+  box-shadow:0 3px 10px -2px rgba(7,193,96,.5);
+}
 .wx-bubble{
-  background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;
-  font-size:13.5px;line-height:1.6;color:var(--ink);box-shadow:var(--shadow-sm);
+  background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;
+  font-size:13.5px;line-height:1.55;color:var(--ink);box-shadow:var(--shadow-sm);
 }
 .wx-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
 
-/* WeChat Video-like Interactive Preview Section */
-.wx-preview-sec{padding:32px 0 76px;position:relative}
-.wx-stage{
-  background:var(--surface);border:1px solid var(--line);border-radius:24px;
-  padding:28px;box-shadow:var(--shadow-lg);
-  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:32px;align-items:center;
+/* ===== Sections Shared ===== */
+section{padding:64px 0;scroll-margin-top:68px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:28px}
+.sec-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--pri);text-transform:uppercase;
+  margin-bottom:6px;
 }
-.wx-director{display:flex;flex-direction:column;gap:16px;min-width:0}
+.sec-head h2{margin:0;font-size:clamp(24px,3.2vw,36px);line-height:1.18;letter-spacing:-.025em;font-weight:850}
+.sec-sub-pill{
+  font-size:12.5px;font-weight:600;color:var(--muted);
+  padding:5px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);
+}
+
+/* ===== Section 2: Interactive WeChat Phone Stage ===== */
+.wx-stage{
+  position:relative;
+  background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:26px;
+  padding:26px;box-shadow:var(--shadow-lg);
+  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:30px;align-items:center;
+  overflow:hidden;
+}
+.fly-packet{
+  position:absolute;z-index:60;width:14px;height:14px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#fff 15%,#2563EB 55%,#07C160 100%);
+  box-shadow:0 0 16px 4px rgba(37,99,235,.55),0 0 28px 6px rgba(7,193,96,.35);
+  opacity:0;
+}
+.wx-director{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+/* Player Bar */
 .wx-player-bar{
   background:var(--surface-2);border:1px solid var(--line);border-radius:14px;
-  padding:12px 14px;display:flex;flex-direction:column;gap:10px;
+  padding:11px 14px;display:flex;flex-direction:column;gap:9px;
 }
-.wx-player-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.wx-player-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .wx-status{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink)}
-.wx-live-dot{
-  width:8px;height:8px;border-radius:50%;background:var(--ok);
-  box-shadow:0 0 0 4px rgba(5,150,105,.18);transition:all .2s;
-}
+.wx-live-dot{width:8px;height:8px;border-radius:50%;background:var(--wx);box-shadow:0 0 0 4px rgba(7,193,96,.2);transition:all .2s}
 .wx-live-dot.paused{background:var(--muted);box-shadow:none}
-.wx-timecode{font-size:12px;color:var(--muted);font-weight:600;margin-left:4px}
-.wx-ctrl-btns{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.wx-timecode{font-size:11.5px;color:var(--muted);font-weight:600}
+.wx-ctrl-btns{display:flex;align-items:center;gap:6px}
 .wx-cbtn{
-  display:inline-flex;align-items:center;gap:5px;
-  padding:5px 11px;border-radius:8px;font-size:12px;font-weight:600;
-  border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
-  transition:all .15s;
+  display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:8px;
+  font-size:12px;font-weight:600;border:1px solid var(--line-strong);background:#fff;color:var(--ink);
+  transition:all .16s;
 }
-.wx-cbtn:hover{background:#fff;border-color:#94A3B8}
-.wx-cbtn.sim{background:var(--pri);border-color:var(--pri);color:#fff}
-.wx-cbtn.sim:hover{background:var(--pri-hover);border-color:var(--pri-hover)}
+.wx-cbtn:hover{border-color:#94A3B8;background:var(--surface-2)}
 .wx-seek{
-  position:relative;height:8px;border-radius:999px;background:#DCE3EE;
-  cursor:pointer;overflow:hidden;
+  position:relative;height:7px;border-radius:999px;background:#DCE3EE;cursor:pointer;overflow:hidden;
 }
 .wx-seek-fill{
   position:absolute;inset:0 auto 0 0;width:0%;border-radius:999px;
-  background:linear-gradient(90deg,#2563EB,#07C160);
-  pointer-events:none;
+  background:linear-gradient(90deg,#2563EB,#07C160);pointer-events:none;
 }
-.wx-seek-ticks{
-  position:absolute;inset:0;display:flex;pointer-events:none;
-}
-.wx-seek-ticks span{flex:1;border-right:1.5px solid rgba(255,255,255,.75)}
+.wx-seek-ticks{position:absolute;inset:0;display:flex;pointer-events:none}
+.wx-seek-ticks span{flex:1;border-right:1.5px solid rgba(255,255,255,.8)}
 .wx-seek-ticks span:last-child{border-right:none}
 
+/* Live Interactive Terminal + Custom Fire Box */
 .wx-term{
-  background:var(--dark);border:1px solid var(--dark-line);border-radius:14px;
-  padding:13px 15px;color:#E2E8F0;display:flex;flex-direction:column;gap:8px;
+  background:var(--dark);border:1px solid var(--dark-line);border-radius:16px;
+  padding:13px 15px;color:#E2E8F0;display:flex;flex-direction:column;gap:9px;
 }
 .wx-term-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;color:#94A3B8}
 .wx-term-badge{
-  font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;
+  font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;
   background:rgba(37,99,235,.22);color:#93C5FD;transition:all .2s;
 }
-.wx-term-badge.ok{background:rgba(16,185,129,.22);color:#6EE7B7}
+.wx-term-badge.ok{background:rgba(7,193,96,.22);color:#6EE7B7}
 .wx-term-cmd{
-  margin:0;font-size:12px;line-height:1.58;white-space:pre-wrap;word-break:break-all;
-  color:#E2E8F0;min-height:58px;
+  margin:0;font-size:12px;line-height:1.56;white-space:pre-wrap;word-break:break-all;
+  color:#E2E8F0;min-height:52px;
 }
 .wx-term-foot{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;
   padding-top:7px;border-top:1px solid rgba(148,163,184,.16);font-size:11.5px;color:#94A3B8;
 }
 .wx-pipe-state{color:#6EE7B7;font-weight:600}
 
-.wx-scenes{display:flex;flex-direction:column;gap:8px}
+/* Custom Fire Bar */
+.fire-box{
+  background:linear-gradient(135deg,#EFF6FF 0%,#ECFDF5 100%);
+  border:1px solid #BFDBFE;border-radius:14px;padding:11px 12px;
+  display:flex;flex-direction:column;gap:9px;
+}
+.fire-row{display:flex;gap:8px}
+.fire-input{
+  flex:1;min-width:0;height:38px;padding:0 12px;border-radius:10px;
+  border:1px solid #CBD5E1;background:#fff;color:var(--ink);font-size:13px;outline:none;
+  transition:border-color .18s,box-shadow .18s;
+}
+.fire-input:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-ring)}
+.fire-btn{
+  height:38px;padding:0 15px;border-radius:10px;border:none;
+  background:linear-gradient(135deg,#2563EB,#059669);color:#fff;
+  font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  box-shadow:0 6px 16px -6px rgba(37,99,235,.55);
+  transition:transform .18s var(--ease-spring),filter .18s;
+}
+.fire-btn:hover{transform:translateY(-1px) scale(1.02);filter:brightness(1.06)}
+.fire-btn:active{transform:scale(.96)}
+.fire-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{
+  border:1px solid rgba(37,99,235,.22);background:rgba(255,255,255,.9);color:var(--dim);
+  font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;
+  transition:all .16s var(--ease-spring);
+}
+.fchip:hover{border-color:var(--pri);color:var(--pri);background:#fff;transform:translateY(-1px)}
+
+/* Compact Single-line Scene Pills */
+.wx-scenes{display:grid;grid-template-columns:1fr;gap:7px}
 .wx-scene{
   position:relative;text-align:left;width:100%;overflow:hidden;
-  background:var(--surface);border:1px solid var(--line);border-radius:12px;
-  padding:11px 14px;display:flex;align-items:flex-start;gap:11px;
-  transition:border-color .18s,background .18s,box-shadow .18s;
+  background:#fff;border:1px solid var(--line);border-radius:11px;
+  padding:9px 13px;display:flex;align-items:center;gap:10px;
+  transition:border-color .18s,background .18s,transform .18s var(--ease-spring),box-shadow .18s;
 }
-.wx-scene:hover{border-color:#CBD5E1;background:#FAFBFD}
+.wx-scene:hover{border-color:#CBD5E1;transform:translateX(2px)}
 .wx-scene.on{
   border-color:#93C5FD;background:linear-gradient(90deg,#EFF6FF 0%,#FFFFFF 100%);
-  box-shadow:0 6px 18px -10px rgba(37,99,235,.32);
+  box-shadow:0 6px 16px -10px rgba(37,99,235,.32);
 }
 .wx-scene-num{
-  flex:none;width:24px;height:24px;border-radius:7px;
-  background:var(--surface-2);color:var(--muted);
-  display:inline-flex;align-items:center;justify-content:center;
-  font-size:11.5px;font-weight:700;margin-top:1px;transition:all .18s;
+  flex:none;width:23px;height:23px;border-radius:7px;background:var(--surface-2);color:var(--muted);
+  display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
+  transition:all .18s;
 }
 .wx-scene.on .wx-scene-num{background:var(--pri);color:#fff}
-.wx-scene-body{min-width:0;flex:1}
-.wx-scene-title{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  font-size:13.5px;font-weight:700;color:var(--ink);margin-bottom:2px;
-}
+.wx-scene-name{font-size:13.5px;font-weight:700;color:var(--ink);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wx-scene-tag{
-  font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;
+  font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;
   background:var(--surface-2);color:var(--muted);white-space:nowrap;
 }
 .wx-scene.on .wx-scene-tag{background:#DBEAFE;color:#1D4ED8}
-.wx-scene-desc{font-size:12.5px;color:var(--muted);line-height:1.45}
 .wx-scene-bar{
   position:absolute;left:0;bottom:0;height:2.5px;width:0%;
-  background:linear-gradient(90deg,#2563EB,#07C160);
-  pointer-events:none;
+  background:linear-gradient(90deg,#2563EB,#07C160);pointer-events:none;
 }
 
-/* Right Studio & Phone Mockup */
+/* Right Studio & 3D Tilt Phone Mockup */
 .wx-studio{
-  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  position:relative;min-width:0;overflow:hidden;perspective:1100px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
   padding:22px 16px 18px;border-radius:20px;
   background:
-    radial-gradient(360px 260px at 50% 30%, rgba(7,193,96,.12), transparent 70%),
-    radial-gradient(340px 260px at 50% 85%, rgba(37,99,235,.10), transparent 70%),
+    radial-gradient(340px 260px at 50% 25%,rgba(7,193,96,.13),transparent 70%),
+    radial-gradient(340px 260px at 50% 85%,rgba(37,99,235,.11),transparent 70%),
     #F1F5F9;
-  border:1px solid #E2E8F0;
+  border:1px solid var(--line);
+}
+.phone-ripple{
+  position:absolute;width:300px;height:300px;border-radius:50%;pointer-events:none;
+  border:2px solid rgba(7,193,96,.45);opacity:0;transform:scale(.6);
+}
+.phone-ripple.pulse{animation:phoneRipple .75s var(--ease-out) forwards}
+@keyframes phoneRipple{
+  0%{opacity:.85;transform:scale(.7)}
+  100%{opacity:0;transform:scale(1.55)}
+}
+.phone-tilt{
+  transform-style:preserve-3d;
+  transition:transform .28s var(--ease-out);
+  will-change:transform;
 }
 .phone-frame{
-  position:relative;width:326px;height:638px;max-width:100%;
+  position:relative;width:320px;height:622px;max-width:100%;
   border-radius:46px;padding:10px;
   background:linear-gradient(145deg,#334155 0%,#0F172A 45%,#1E293B 100%);
   box-shadow:
@@ -258,51 +550,75 @@ button{font:inherit;cursor:pointer}
     inset 0 0 0 1.5px rgba(255,255,255,.18);
   user-select:none;
 }
+.phone-frame.buzz{animation:phoneBuzz .38s ease-in-out}
+@keyframes phoneBuzz{
+  0%,100%{transform:translate3d(0,0,0) rotate(0)}
+  20%{transform:translate3d(-3px,0,0) rotate(-.7deg)}
+  40%{transform:translate3d(3px,0,0) rotate(.7deg)}
+  60%{transform:translate3d(-2px,0,0) rotate(-.4deg)}
+  80%{transform:translate3d(2px,0,0) rotate(.4deg)}
+}
 .phone-frame::before{
-  content:"";position:absolute;left:-3px;top:118px;width:3px;height:36px;
-  border-radius:3px 0 0 3px;background:#334155;
-  box-shadow:0 48px 0 #334155;
+  content:"";position:absolute;left:-3px;top:114px;width:3px;height:36px;
+  border-radius:3px 0 0 3px;background:#334155;box-shadow:0 46px 0 #334155;
 }
 .phone-frame::after{
-  content:"";position:absolute;right:-3px;top:148px;width:3px;height:58px;
+  content:"";position:absolute;right:-3px;top:144px;width:3px;height:56px;
   border-radius:0 3px 3px 0;background:#334155;
 }
 .phone-screen{
-  position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;
+  position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;contain:layout paint;
   background:#EDEDED;display:flex;flex-direction:column;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
 }
 
-/* iOS Status Bar + Dynamic Island */
+/* iOS Status Bar + Interactive Dynamic Island */
 .ios-status{
-  position:relative;z-index:30;height:44px;padding:0 22px;flex:none;
+  position:relative;z-index:45;height:44px;padding:0 22px;flex:none;
   display:flex;align-items:center;justify-content:space-between;
   background:#EDEDED;color:#111;font-size:12.5px;font-weight:700;letter-spacing:-.01em;
 }
 .ios-island{
-  position:absolute;left:50%;top:10px;transform:translateX(-50%);
-  width:88px;height:24px;border-radius:999px;background:#090D16;
-  display:flex;align-items:center;justify-content:flex-end;padding-right:8px;
+  position:absolute;left:50%;top:9px;transform:translateX(-50%);
+  width:86px;height:25px;border-radius:999px;background:#090D16;
+  display:flex;align-items:center;justify-content:space-between;padding:0 9px;
+  transition:width .38s var(--ease-spring),background .25s,box-shadow .3s;
+  overflow:hidden;
 }
-.ios-island::after{
-  content:"";width:7px;height:7px;border-radius:50%;
+.island-dot{
+  width:7px;height:7px;border-radius:50%;flex:none;margin-left:auto;
   background:radial-gradient(circle at 35% 35%,#3B82F6,#111827 70%);
+  transition:all .3s;
 }
+.island-wx,.island-wave{opacity:0;transform:scale(.6);transition:opacity .22s,transform .3s var(--ease-spring);display:flex;align-items:center}
+.island-wx{width:15px;height:15px;border-radius:50%;background:var(--wx);color:#fff;justify-content:center;font-size:9px;font-weight:800;flex:none}
+.island-wave{gap:2px;height:12px}
+.island-wave i{width:2px;height:4px;border-radius:2px;background:#34D399;display:block}
+.ios-island.notify{
+  width:158px;box-shadow:0 6px 18px rgba(7,193,96,.35);
+}
+.ios-island.notify .island-dot{display:none}
+.ios-island.notify .island-wx,.ios-island.notify .island-wave{opacity:1;transform:scale(1)}
+.ios-island.notify .island-wave i:nth-child(1){animation:waveBar .55s ease-in-out infinite alternate}
+.ios-island.notify .island-wave i:nth-child(2){animation:waveBar .55s ease-in-out .15s infinite alternate}
+.ios-island.notify .island-wave i:nth-child(3){animation:waveBar .55s ease-in-out .3s infinite alternate}
+.ios-island.notify .island-wave i:nth-child(4){animation:waveBar .55s ease-in-out .1s infinite alternate}
+@keyframes waveBar{0%{height:3px}100%{height:11px}}
 .ios-icons{display:flex;align-items:center;gap:5px}
 
-/* iOS WeChat Push Notification Banner */
+/* iOS Banner */
 .wx-banner{
-  position:absolute;left:10px;right:10px;top:46px;z-index:40;
-  background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border:1px solid rgba(15,23,42,.08);border-radius:18px;
-  padding:10px 12px;display:flex;align-items:center;gap:10px;
+  position:absolute;left:10px;right:10px;top:46px;z-index:35;
+  background:rgba(255,255,255,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:10px 12px;
+  display:flex;align-items:center;gap:10px;
   box-shadow:0 14px 32px -8px rgba(15,23,42,.26),0 2px 6px rgba(15,23,42,.08);
-  transform:translateY(-135%) scale(.94);opacity:0;pointer-events:none;
-  transition:transform .38s cubic-bezier(.22,1.15,.36,1),opacity .26s ease;
+  transform:translateY(-150%) scale(.92);opacity:0;visibility:hidden;pointer-events:none;
+  transition:transform .4s var(--ease-spring),opacity .24s ease,visibility .24s ease;
 }
-.wx-banner.show{transform:translateY(0) scale(1);opacity:1;pointer-events:auto;cursor:pointer}
+.wx-banner.show{transform:translateY(0) scale(1);opacity:1;visibility:visible;pointer-events:auto;cursor:pointer}
 .wx-banner-ico{
-  width:34px;height:34px;border-radius:9px;background:#07C160;flex:none;
+  width:34px;height:34px;border-radius:9px;background:var(--wx);flex:none;
   display:flex;align-items:center;justify-content:center;color:#fff;
 }
 .wx-banner-body{min-width:0;flex:1}
@@ -314,58 +630,31 @@ button{font:inherit;cursor:pointer}
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
 
-/* WeChat Views Container (List <-> Chat slide transition) */
-.wx-viewport{position:relative;flex:1;overflow:hidden;background:#EDEDED}
-.wx-view{
-  position:absolute;inset:0;display:flex;flex-direction:column;
-  transition:transform .42s cubic-bezier(.25,.9,.3,1);
-}
-.wx-view-list{background:#FFFFFF;z-index:10;transform:translateX(0)}
+/* WeChat Views */
+.wx-viewport{position:relative;flex:1;overflow:hidden;contain:layout paint;background:#EDEDED}
+.wx-view{position:absolute;inset:0;display:flex;flex-direction:column;transition:transform .42s cubic-bezier(.25,.9,.3,1)}
+.wx-view-list{background:#fff;z-index:10;transform:translateX(0)}
 .wx-viewport.in-chat .wx-view-list{transform:translateX(-28%)}
-.wx-view-chat{
-  background:#EDEDED;z-index:20;transform:translateX(100%);
-  box-shadow:-10px 0 26px rgba(0,0,0,.10);
-}
+.wx-view-chat{background:#EDEDED;z-index:20;transform:translateX(100%);box-shadow:-10px 0 26px rgba(0,0,0,.1)}
 .wx-viewport.in-chat .wx-view-chat{transform:translateX(0)}
-
-/* WeChat Top Navbar */
 .wx-nav{
-  height:42px;padding:0 14px;flex:none;background:#EDEDED;
-  border-bottom:1px solid #DCDCDC;
+  height:42px;padding:0 14px;flex:none;background:#EDEDED;border-bottom:1px solid #DCDCDC;
   display:flex;align-items:center;justify-content:space-between;color:#191919;
 }
-.wx-nav-title{font-size:15.5px;font-weight:600;letter-spacing:.01em}
+.wx-nav-title{font-size:15.5px;font-weight:600}
 .wx-nav-actions{display:flex;align-items:center;gap:14px;color:#191919}
-.wx-nav-back{
-  border:none;background:transparent;padding:4px 6px 4px 0;color:#191919;
-  display:inline-flex;align-items:center;gap:2px;font-size:14px;
-}
+.wx-nav-back{border:none;background:transparent;padding:4px 6px 4px 0;color:#191919;display:inline-flex;align-items:center;gap:2px;font-size:14px}
 .wx-nav-center{text-align:center;line-height:1.18}
 .wx-nav-center b{display:block;font-size:14.5px;font-weight:600;color:#191919}
 .wx-nav-center span{display:block;font-size:10px;color:#7F7F7F;font-weight:500}
-
-/* WeChat Chat List */
-.wx-search-bar{
-  padding:7px 10px;background:#EDEDED;border-bottom:1px solid #E5E5E5;flex:none;
-}
-.wx-search-pill{
-  height:28px;border-radius:6px;background:#fff;color:#9B9B9B;font-size:12px;
-  display:flex;align-items:center;justify-content:center;gap:5px;
-}
+.wx-search-bar{padding:7px 10px;background:#EDEDED;border-bottom:1px solid #E5E5E5;flex:none}
+.wx-search-pill{height:28px;border-radius:6px;background:#fff;color:#9B9B9B;font-size:12px;display:flex;align-items:center;justify-content:center;gap:5px}
 .wx-list{flex:1;overflow-y:auto;background:#fff}
-.wx-row{
-  position:relative;display:flex;align-items:center;gap:11px;padding:11px 14px;
-  background:#fff;cursor:pointer;transition:background .22s;
-}
-.wx-row::after{
-  content:"";position:absolute;left:67px;right:0;bottom:0;height:1px;background:#EFEFEF;
-}
+.wx-row{position:relative;display:flex;align-items:center;gap:11px;padding:11px 14px;background:#fff;cursor:pointer;transition:background .22s}
+.wx-row::after{content:"";position:absolute;left:67px;right:0;bottom:0;height:1px;background:#EFEFEF}
 .wx-row.hero-row{background:#F7F9FC}
 .wx-row.hero-row.flash{background:#EAF8F0}
-.wx-avatar{
-  position:relative;width:42px;height:42px;border-radius:7px;flex:none;
-  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;
-}
+.wx-avatar{position:relative;width:42px;height:42px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px}
 .wx-avatar.wecom{background:linear-gradient(135deg,#2563EB,#1D4ED8)}
 .wx-avatar.file{background:linear-gradient(135deg,#07C160,#059669)}
 .wx-avatar.grp1{background:linear-gradient(135deg,#475569,#334155)}
@@ -375,339 +664,490 @@ button{font:inherit;cursor:pointer}
   position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;
   border-radius:999px;background:#FA5151;color:#fff;font-size:10.5px;font-weight:700;
   display:flex;align-items:center;justify-content:center;
-  transform:scale(0);opacity:0;transition:transform .28s cubic-bezier(.34,1.56,.64,1),opacity .2s;
+  transform:scale(0);opacity:0;transition:transform .28s var(--ease-spring),opacity .2s;
 }
 .wx-unread.on{transform:scale(1);opacity:1}
 .wx-row-main{min-width:0;flex:1}
 .wx-row-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
-.wx-row-name{
-  font-size:14px;font-weight:500;color:#191919;display:flex;align-items:center;gap:4px;
-  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
+.wx-row-name{font-size:14px;font-weight:500;color:#191919;display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wx-corp-tag{font-size:10.5px;font-weight:600;color:#E68A00;flex:none}
 .wx-row-time{font-size:10.5px;color:#B2B2B2;flex:none}
-.wx-row-msg{
-  font-size:12px;color:#888888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
+.wx-row-msg{font-size:12px;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wx-row.hero-row.flash .wx-row-msg{color:#191919;font-weight:500}
-
-/* Simulated finger tap ripple on list item */
 .wx-tap-dot{
-  position:absolute;right:56px;top:50%;width:26px;height:26px;
-  margin-top:-13px;border-radius:50%;
-  background:rgba(7,193,96,.24);border:2px solid rgba(7,193,96,.85);
-  transform:scale(.4);opacity:0;pointer-events:none;
+  position:absolute;right:56px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;
+  background:rgba(7,193,96,.24);border:2px solid rgba(7,193,96,.85);transform:scale(.4);opacity:0;pointer-events:none;
 }
 .wx-tap-dot.active{animation:wxTap .78s ease-out forwards}
-@keyframes wxTap{
-  0%{transform:scale(.4);opacity:0}
-  25%{transform:scale(1);opacity:1}
-  70%{transform:scale(1.55);opacity:.55}
-  100%{transform:scale(1.9);opacity:0}
-}
-
-/* WeChat Bottom Tabbar */
-.wx-tabbar{
-  height:52px;flex:none;background:#F7F7F7;border-top:1px solid #E5E5E5;
-  display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding-bottom:2px;
-}
-.wx-tab{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  font-size:10px;color:#191919;position:relative;
-}
-.wx-tab.on{color:#07C160;font-weight:600}
+@keyframes wxTap{0%{transform:scale(.4);opacity:0}25%{transform:scale(1);opacity:1}70%{transform:scale(1.55);opacity:.55}100%{transform:scale(1.9);opacity:0}}
+.wx-tabbar{height:52px;flex:none;background:#F7F7F7;border-top:1px solid #E5E5E5;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding-bottom:2px}
+.wx-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;color:#191919;position:relative}
+.wx-tab.on{color:var(--wx);font-weight:600}
 .wx-tab-dot{
-  position:absolute;top:2px;left:55%;min-width:14px;height:14px;padding:0 3px;
-  border-radius:999px;background:#FA5151;color:#fff;font-size:9px;font-weight:700;
-  display:flex;align-items:center;justify-content:center;
-  transform:scale(0);opacity:0;transition:transform .24s cubic-bezier(.34,1.56,.64,1),opacity .2s;
+  position:absolute;top:2px;left:55%;min-width:14px;height:14px;padding:0 3px;border-radius:999px;
+  background:#FA5151;color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;
+  transform:scale(0);opacity:0;transition:transform .24s var(--ease-spring),opacity .2s;
 }
 .wx-tab-dot.on{transform:scale(1);opacity:1}
-
-/* WeChat Chat Detail View */
-.wx-chat-scroll{
-  flex:1;overflow-y:auto;padding:12px 12px 16px;
-  display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;
-}
+.wx-chat-scroll{flex:1;overflow-y:auto;padding:12px 12px 16px;display:flex;flex-direction:column;gap:11px;scroll-behavior:smooth}
 .wx-chat-scroll::-webkit-scrollbar{width:0;height:0}
-.wx-chat-time{
-  align-self:center;font-size:10.5px;color:#9A9A9A;background:rgba(0,0,0,.04);
-  padding:2px 8px;border-radius:4px;
-}
-.wx-msg-item{
-  display:flex;align-items:flex-start;gap:9px;
-  animation:wxMsgPop .34s cubic-bezier(.22,1.1,.36,1) both;
-}
-@keyframes wxMsgPop{
-  0%{opacity:0;transform:translateY(12px) scale(.96)}
-  100%{opacity:1;transform:translateY(0) scale(1)}
-}
-.wx-msg-ava{
-  width:34px;height:34px;border-radius:6px;flex:none;
-  background:linear-gradient(135deg,#2563EB,#1D4ED8);
-  display:flex;align-items:center;justify-content:center;color:#fff;
-}
+.wx-chat-time{align-self:center;font-size:10.5px;color:#9A9A9A;background:rgba(0,0,0,.04);padding:2px 8px;border-radius:4px}
+.wx-msg-item{display:flex;align-items:flex-start;gap:9px;animation:wxMsgPop .36s var(--ease-spring) both}
+@keyframes wxMsgPop{0%{opacity:0;transform:translateY(14px) scale(.94)}100%{opacity:1;transform:none}}
+.wx-msg-ava{width:34px;height:34px;border-radius:6px;flex:none;background:linear-gradient(135deg,#2563EB,#1D4ED8);display:flex;align-items:center;justify-content:center;color:#fff}
 .wx-msg-bubble{
-  position:relative;max-width:222px;background:#FFFFFF;border-radius:6px;
-  padding:9px 11px;color:#191919;font-size:12.5px;line-height:1.5;
-  box-shadow:0 1px 1px rgba(0,0,0,.05);
+  position:relative;max-width:min(218px,calc(100% - 46px));background:#fff;border-radius:6px;
+  padding:9px 11px;color:#191919;font-size:12.5px;line-height:1.48;box-shadow:0 1px 1px rgba(0,0,0,.05);
 }
-.wx-msg-bubble::before{
-  content:"";position:absolute;left:-5px;top:12px;width:10px;height:10px;
-  background:#FFFFFF;transform:rotate(45deg);border-radius:1px;
-}
-.wx-msg-chip{
-  display:inline-flex;align-items:center;gap:4px;
-  font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;margin-bottom:5px;
-}
+.wx-msg-bubble::before{content:"";position:absolute;left:-5px;top:12px;width:10px;height:10px;background:#fff;transform:rotate(45deg);border-radius:1px}
+.wx-msg-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;margin-bottom:5px}
 .wx-msg-chip.agent{background:#EFF6FF;color:#1D4ED8}
 .wx-msg-chip.ticket{background:#FEF3C7;color:#B45309}
 .wx-msg-chip.drive{background:#ECFDF5;color:#047857}
 .wx-msg-chip.ci{background:#F3E8FF;color:#6D28D9}
 .wx-msg-chip.sim{background:#E0F2FE;color:#0369A1}
 .wx-msg-txt{position:relative;z-index:1;word-break:break-word}
-.wx-msg-foot{
-  margin-top:6px;padding-top:5px;border-top:1px solid #F1F5F9;
-  display:flex;align-items:center;justify-content:space-between;gap:6px;
-  font-size:10px;color:#94A3B8;
-}
-.wx-chat-input{
-  height:48px;padding:0 10px;flex:none;background:#F7F7F7;border-top:1px solid #E5E5E5;
-  display:flex;align-items:center;gap:8px;color:#191919;
-}
-.wx-input-box{
-  flex:1;height:32px;border-radius:6px;background:#fff;border:1px solid #E5E5E5;
-  padding:0 10px;display:flex;align-items:center;font-size:11.5px;color:#A1A1AA;
-}
-.ios-home-bar{
-  height:18px;flex:none;background:#F7F7F7;
-  display:flex;align-items:center;justify-content:center;
-}
-.ios-home-bar span{width:108px;height:4px;border-radius:999px;background:#111;opacity:.85}
-.wx-studio-cap{
-  margin-top:12px;font-size:12px;color:var(--muted);
-  display:inline-flex;align-items:center;gap:6px;
-}
+.wx-msg-foot{margin-top:5px;padding-top:5px;border-top:1px solid #F1F5F9;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#94A3B8}
+.wx-chat-input{height:46px;padding:0 10px;flex:none;background:#F7F7F7;border-top:1px solid #E5E5E5;display:flex;align-items:center;gap:8px;color:#191919}
+.wx-input-box{flex:1;height:30px;border-radius:6px;background:#fff;border:1px solid #E5E5E5;padding:0 10px;display:flex;align-items:center;font-size:11px;color:#A1A1AA}
+.ios-home-bar{height:18px;flex:none;background:#F7F7F7;display:flex;align-items:center;justify-content:center}
+.ios-home-bar span{width:104px;height:4px;border-radius:999px;background:#111;opacity:.85}
+.wx-studio-cap{margin-top:12px;font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:7px;font-weight:600}
 
-/* Sections */
-section{padding:72px 0}
-.sec-alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.sec-head{max-width:680px;margin-bottom:36px}
-.sec-tag{font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--pri);text-transform:uppercase;margin-bottom:8px;display:block}
-.sec-head h2{margin:0 0 10px;font-size:clamp(24px,3vw,34px);line-height:1.22;letter-spacing:-.02em}
-.sec-head p{margin:0;font-size:15.5px;color:var(--muted);line-height:1.7}
+/* ===== Section 3: Interactive Dynamic Bento Grid ===== */
+.bento-grid{
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;
+}
+.bcard{
+  background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:20px;
+  padding:20px 22px;display:flex;flex-direction:column;gap:14px;
+  box-shadow:var(--shadow-sm);
+  transition:transform .26s var(--ease-spring),border-color .24s,box-shadow .26s;
+}
+.bcard:hover{transform:translateY(-3px);border-color:#93C5FD;box-shadow:var(--shadow-md)}
+.span-7{grid-column:span 7}
+.span-5{grid-column:span 5}
+.span-4{grid-column:span 4}
+.bhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.btitle{display:flex;align-items:center;gap:9px;min-width:0}
+.bico{
+  width:34px;height:34px;border-radius:10px;background:var(--pri-soft);color:var(--pri);
+  display:flex;align-items:center;justify-content:center;flex:none;
+}
+.bico.green{background:var(--ok-bg);color:var(--ok)}
+.btitle h3{margin:0;font-size:16px;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+.btag{
+  font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;
+  background:var(--surface-2);color:var(--muted);white-space:nowrap;
+}
+.btag.ok{background:var(--ok-bg);color:var(--ok)}
 
-/* Pain points & Core pillars */
-.pain-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px}
-.pcard{
-  background:var(--surface-2);border:1px solid var(--line);border-radius:16px;padding:22px;
-  display:flex;flex-direction:column;gap:8px;
+/* Widget 1: Interactive Comparison Duel */
+.duel-tabs{display:flex;flex-wrap:wrap;gap:5px}
+.duel-tab{
+  border:1px solid var(--line);background:var(--surface-2);color:var(--muted);
+  font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;transition:all .18s;
 }
-.ptag{
-  align-self:flex-start;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;
-  background:#FEF2F2;color:#991B1B;border:1px solid #FECACA;
+.duel-tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.duel-stage{display:flex;flex-direction:column;gap:10px}
+.duel-lane{
+  display:grid;grid-template-columns:110px 1fr auto;align-items:center;gap:12px;
+  padding:11px 14px;border-radius:13px;border:1px solid var(--line);background:#F8FAFC;
 }
-.pcard h3{margin:0;font-size:16px;font-weight:700;color:var(--ink)}
-.pcard p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.65}
-.core-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.core-card{
-  background:linear-gradient(135deg,#EFF6FF 0%,#FFFFFF 65%);border:1px solid #BFDBFE;
-  border-radius:18px;padding:24px 26px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-sm);
+.duel-lane.win{background:linear-gradient(90deg,#ECFDF5 0%,#EFF6FF 100%);border-color:#A7F3D0}
+.duel-name{font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap}
+.duel-track{position:relative;height:8px;border-radius:99px;background:#E2E8F0;overflow:hidden}
+.duel-lane.win .duel-track{background:#D1FAE5}
+.duel-beam{
+  position:absolute;top:0;bottom:0;left:-35%;width:45%;border-radius:99px;
+  background:linear-gradient(90deg,transparent,#07C160,#2563EB);
+  animation:beamRun 1.9s linear infinite;
 }
-.core-head{display:flex;align-items:center;gap:12px}
-.core-num{
-  font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;
-  background:var(--pri);color:#fff;white-space:nowrap;
+@keyframes beamRun{0%{left:-45%}100%{left:110%}}
+.duel-block{
+  position:absolute;top:0;bottom:0;left:0;width:36%;border-radius:99px;
+  background:repeating-linear-gradient(45deg,#FCA5A5,#FCA5A5 6px,#EF4444 6px,#EF4444 12px);
+  transition:width .35s var(--ease-spring);
 }
-.core-card h3{margin:0;font-size:17.5px;font-weight:700;color:var(--ink)}
-.core-card p{margin:0;font-size:14px;color:var(--dim);line-height:1.65}
-.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
-.mini-tag{
-  font-size:12px;font-weight:600;padding:3px 10px;border-radius:8px;
+.duel-stat{font-size:12px;font-weight:700;white-space:nowrap}
+.duel-stat.ok{color:var(--ok)}
+.duel-stat.bad{color:var(--err)}
+.duel-chips{display:flex;flex-wrap:wrap;gap:6px}
+.duel-chip{
+  font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:7px;
   background:#fff;border:1px solid var(--line);color:var(--dim);
+  display:inline-flex;align-items:center;gap:4px;
+}
+.duel-chip.ok{border-color:#A7F3D0;color:#047857;background:#F0FDF4}
+
+/* Widget 2: State Machine Pulse */
+.state-flow{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:14px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);
+}
+.st-pill{
+  flex:1;text-align:center;padding:8px 6px;border-radius:10px;background:#fff;border:1px solid var(--line);
+  font-size:12px;font-weight:700;color:var(--muted);transition:all .28s var(--ease-spring);
+}
+.st-pill.on{transform:scale(1.06);border-color:var(--pri);color:var(--pri);background:var(--pri-soft);box-shadow:0 4px 14px -4px rgba(37,99,235,.35)}
+.st-pill.sent.on{border-color:var(--ok);color:var(--ok);background:var(--ok-bg);box-shadow:0 4px 14px -4px rgba(7,193,96,.38)}
+.st-arrow{color:#94A3B8;font-size:12px;font-weight:700}
+.st-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.st-replay{
+  border:1px solid var(--line);background:#fff;color:var(--dim);font-size:11.5px;font-weight:700;
+  padding:4px 10px;border-radius:8px;transition:all .16s;
+}
+.st-replay:hover{border-color:var(--pri);color:var(--pri)}
+
+/* Widget 3: Backoff & Idempotency */
+.backoff-bars{
+  display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:8px;height:78px;
+  padding:10px 12px 6px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);
+}
+.bbar-col{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bbar{
+  width:100%;border-radius:6px 6px 3px 3px;background:#CBD5E1;
+  transition:background .25s,transform .25s var(--ease-spring),box-shadow .25s;
+}
+.bbar.lit{background:linear-gradient(180deg,#3B82F6,#2563EB);box-shadow:0 0 12px rgba(37,99,235,.35);transform:scaleY(1.08);transform-origin:bottom}
+.bbar-lbl{font-size:10.5px;font-weight:700;color:var(--muted)}
+.idem-strip{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 11px;border-radius:10px;background:#ECFDF5;border:1px solid #A7F3D0;
+  font-size:11.5px;font-weight:700;color:#047857;
 }
 
-/* Comparison */
-.cmp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.cmp-card{
-  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;
-  display:flex;flex-direction:column;gap:12px;
+/* Widget 4: Live AES Cipher Scramble */
+.cipher-box{
+  background:var(--dark);border:1px solid var(--dark-line);border-radius:14px;padding:13px 14px;
+  display:flex;flex-direction:column;gap:8px;cursor:pointer;
 }
-.cmp-card.win{
-  border-color:#93C5FD;background:linear-gradient(180deg,#F8FBFF 0%,#FFFFFF 100%);
-  box-shadow:0 12px 28px -12px rgba(37,99,235,.22);position:relative;
+.cipher-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
+.cipher-key{color:#94A3B8}
+.cipher-badge{color:#34D399;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+.cipher-val{
+  font-size:13px;font-weight:700;letter-spacing:.06em;color:#93C5FD;
+  padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.16);
+  text-align:center;user-select:none;transition:color .2s;
 }
-.cmp-badge{
-  align-self:flex-start;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;
-  background:var(--surface-2);color:var(--muted);
-}
-.cmp-card.win .cmp-badge{background:var(--pri);color:#fff}
-.cmp-card h3{margin:0;font-size:16px;font-weight:700}
-.cmp-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--dim)}
-.cmp-list li{display:flex;align-items:flex-start;gap:8px;line-height:1.5}
-.cmp-list svg{flex:none;margin-top:3px}
+.cipher-box:hover .cipher-val{color:#6EE7B7}
 
-/* Feature Bento */
-.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.fcard{
-  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;
-  display:flex;flex-direction:column;gap:10px;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+/* Widget 5: Dual Channel SVG Router */
+.router-viz{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:14px;
+  padding:10px 12px;display:flex;align-items:center;justify-content:center;height:112px;
 }
-.fcard:hover{transform:translateY(-2px);border-color:#CBD5E1;box-shadow:var(--shadow-md)}
-.ficon{
-  width:40px;height:40px;border-radius:11px;background:var(--pri-soft);color:var(--pri);
-  display:flex;align-items:center;justify-content:center;margin-bottom:4px;
-}
-.fcard h3{margin:0;font-size:16.5px;font-weight:700}
-.fcard p{margin:0;font-size:14px;color:var(--muted);line-height:1.65}
-.fcard code{font-size:12px;background:var(--surface-2);padding:1px 6px;border-radius:5px;color:var(--ink)}
+.router-viz svg{width:100%;height:100%;overflow:visible}
 
-/* Steps */
-.steps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+/* Widget 6: Per-Key Rate Limit & TTL */
+.rate-box{
+  display:flex;flex-direction:column;gap:10px;
+  padding:12px 14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);
+}
+.rate-top{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700}
+.rate-meter{height:10px;border-radius:99px;background:#DCE3EE;overflow:hidden;position:relative}
+.rate-fill{
+  height:100%;width:32%;border-radius:99px;
+  background:linear-gradient(90deg,#2563EB,#0EA5E9,#07C160);
+  transition:width .55s var(--ease-spring);
+}
+.ttl-row{display:flex;gap:6px}
+.ttl-btn{
+  flex:1;border:1px solid var(--line);background:#fff;color:var(--muted);
+  font-size:11.5px;font-weight:700;padding:5px 0;border-radius:8px;transition:all .16s;
+}
+.ttl-btn.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+
+/* Widget 7: Interactive Error Translator */
+.err-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.etab{
+  border:1px solid var(--line);background:var(--surface-2);color:var(--muted);
+  font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;transition:all .16s;
+}
+.etab.on{background:var(--err-bg);border-color:var(--err-bd);color:var(--err)}
+.err-translate{
+  display:grid;grid-template-columns:minmax(0,.85fr) auto minmax(0,1.15fr);align-items:center;gap:10px;
+}
+.err-raw{
+  padding:11px 12px;border-radius:12px;background:var(--dark);color:#FCA5A5;font-size:12px;line-height:1.5;
+  border:1px solid rgba(248,113,113,.25);
+}
+.err-arrow{
+  width:28px;height:28px;border-radius:50%;background:var(--pri-soft);color:var(--pri);
+  display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;
+}
+.err-fix{
+  padding:11px 13px;border-radius:12px;background:var(--ok-bg);border:1px solid var(--ok-bd);
+  color:#065F46;font-size:12.5px;font-weight:700;line-height:1.45;
+  transition:transform .25s var(--ease-spring);
+}
+.err-fix.flash{animation:fixPop .34s var(--ease-spring)}
+@keyframes fixPop{0%{transform:scale(.95);opacity:.6}100%{transform:none;opacity:1}}
+
+/* ===== Section 4: Animated 3-Step Track ===== */
+.steps-track{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.steps-line{
+  position:absolute;top:38px;left:16%;right:16%;height:2px;background:var(--line);z-index:0;pointer-events:none;
+  overflow:hidden;border-radius:99px;
+}
+.steps-line i{
+  position:absolute;top:0;bottom:0;left:-30%;width:32%;
+  background:linear-gradient(90deg,transparent,#2563EB,#07C160,transparent);
+  animation:stepBeam 3.2s linear infinite;
+}
+@keyframes stepBeam{0%{left:-32%}100%{left:105%}}
 .scard{
-  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;
-  display:flex;flex-direction:column;gap:12px;position:relative;
+  position:relative;z-index:1;background:rgba(255,255,255,.95);border:1px solid var(--line);
+  border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;
+  transition:transform .26s var(--ease-spring),border-color .25s,box-shadow .25s;
 }
+.scard.active,.scard:hover{
+  transform:translateY(-4px);border-color:#93C5FD;
+  box-shadow:0 16px 36px -16px rgba(37,99,235,.28);
+}
+.scard-top{display:flex;align-items:center;justify-content:space-between}
 .snum{
-  font-size:12px;font-weight:700;letter-spacing:.05em;color:var(--pri);
-  background:var(--pri-soft);padding:4px 10px;border-radius:999px;align-self:flex-start;
+  width:34px;height:34px;border-radius:11px;background:var(--surface-2);color:var(--muted);
+  display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;
+  transition:all .26s var(--ease-spring);
 }
-.scard h3{margin:0;font-size:17px;font-weight:700}
-.scard p{margin:0;font-size:14px;color:var(--muted);line-height:1.65}
+.scard.active .snum,.scard:hover .snum{
+  background:linear-gradient(135deg,#2563EB,#0EA5E9);color:#fff;
+  box-shadow:0 6px 16px -4px rgba(37,99,235,.5);transform:scale(1.08);
+}
+.scard h3{margin:2px 0 0;font-size:17px;font-weight:800;color:var(--ink)}
+.scard p{margin:0;font-size:13.5px;color:var(--muted);font-weight:500}
+.scard code{font-size:12px;background:var(--pri-soft);color:var(--pri);padding:1px 6px;border-radius:5px;font-weight:700}
 
-/* Code Examples & Error Contract */
-.code-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:24px;align-items:start}
+/* ===== Section 5: Code & Response Playground ===== */
+.code-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:20px;align-items:stretch}
 .code-box{
-  background:var(--dark);border-radius:18px;border:1px solid var(--dark-line);overflow:hidden;box-shadow:var(--shadow-lg);
+  min-width:0;background:var(--dark);border-radius:20px;border:1px solid var(--dark-line);
+  overflow:hidden;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;
 }
 .code-bar{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
-  padding:12px 16px;border-bottom:1px solid var(--dark-line);background:rgba(255,255,255,.02);
+  padding:11px 14px;border-bottom:1px solid var(--dark-line);background:rgba(255,255,255,.025);
 }
-.ctabs{display:flex;flex-wrap:wrap;gap:6px}
+.ctabs{display:flex;flex-wrap:wrap;gap:4px}
 .ctab{
   border:none;background:transparent;color:#94A3B8;font-size:12.5px;font-weight:600;
-  padding:6px 11px;border-radius:7px;transition:all .15s;
+  padding:6px 11px;border-radius:8px;transition:all .16s;white-space:nowrap;
 }
 .ctab:hover{color:#E2E8F0;background:rgba(255,255,255,.06)}
-.ctab.on{background:#1E293B;color:#fff}
-.cactions{display:flex;align-items:center;gap:8px}
+.ctab.on{background:#1E293B;color:#fff;box-shadow:inset 0 0 0 1px rgba(148,163,184,.22)}
+.cactions{display:flex;align-items:center;gap:7px}
 .cbtn{
-  border:1px solid rgba(148,163,184,.28);background:rgba(255,255,255,.04);color:#CBD5E1;
-  font-size:12px;font-weight:600;padding:5px 10px;border-radius:7px;
+  border:1px solid rgba(148,163,184,.26);background:rgba(255,255,255,.04);color:#CBD5E1;
+  font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;white-space:nowrap;
+  transition:all .16s;
 }
-.cbtn:hover{background:rgba(255,255,255,.1);color:#fff}
-.code-body{padding:20px;margin:0;font-size:13px;line-height:1.7;color:#E2E8F0;overflow-x:auto;white-space:pre}
-.err-panel{
-  background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;
-  display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow-sm);
+.cbtn:hover{background:rgba(255,255,255,.12);color:#fff}
+.cbtn.copied{border-color:rgba(52,211,153,.5);background:rgba(16,185,129,.18);color:#6EE7B7}
+.code-body{
+  padding:18px 20px;margin:0;font-size:13px;line-height:1.68;color:#E2E8F0;
+  overflow-x:auto;white-space:pre;flex:1;
+  animation:codeFade .22s ease;
 }
-.err-panel h3{margin:0;font-size:16.5px}
-.err-panel p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.65}
-.err-json{
-  margin:0;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px;
-  font-size:12px;line-height:1.65;color:var(--ink);overflow-x:auto;
+@keyframes codeFade{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.resp-panel{
+  min-width:0;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:20px;
+  padding:18px 20px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-sm);
+}
+.resp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rtabs{display:flex;gap:5px;padding:3px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line)}
+.rtab{border:none;background:transparent;color:var(--muted);font-size:12px;font-weight:700;padding:5px 10px;border-radius:7px;transition:all .16s}
+.rtab.on.ok{background:#fff;color:var(--ok);box-shadow:var(--shadow-sm)}
+.rtab.on.err{background:#fff;color:var(--err);box-shadow:var(--shadow-sm)}
+.resp-json{
+  margin:0;flex:1;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;
+  padding:14px;font-size:12px;line-height:1.65;color:var(--ink);overflow-x:auto;white-space:pre;
 }
 
-/* Bottom CTA */
+/* ===== Bottom CTA ===== */
 .cta-band{
-  background:linear-gradient(135deg,#0F172A 0%,#1E293B 60%,#172554 100%);
-  border-radius:24px;padding:48px 40px;color:#fff;
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;
+  position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#0F172A 0%,#172554 55%,#064E3B 100%);
+  border-radius:24px;padding:42px 38px;color:#fff;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:22px;
   box-shadow:var(--shadow-lg);
+  --mx:50%;--my:50%;
 }
-.cta-band h2{margin:0 0 8px;font-size:clamp(22px,3vw,30px);letter-spacing:-.02em}
-.cta-band p{margin:0;color:#CBD5E1;font-size:15px;max-width:560px}
+.cta-band::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(360px circle at var(--mx) var(--my),rgba(56,189,248,.22),transparent 70%);
+}
+.cta-band > *{position:relative;z-index:1}
+.cta-band h2{margin:0 0 6px;font-size:clamp(22px,3vw,32px);letter-spacing:-.025em;font-weight:850}
+.cta-band p{margin:0;color:#CBD5E1;font-size:14.5px}
 .cta-btns{display:flex;flex-wrap:wrap;gap:12px}
 .btn.white{background:#fff;border-color:#fff;color:#0F172A}
 .btn.white:hover{background:#F1F5F9}
 .btn.dark-ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.24);color:#fff}
-.btn.dark-ghost:hover{background:rgba(255,255,255,.15)}
+.btn.dark-ghost:hover{background:rgba(255,255,255,.16)}
 
-footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
-.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding-top:24px}
+footer{padding:26px 0 40px;color:var(--muted);font-size:13px}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding-top:22px}
+.foot-links{display:flex;gap:18px;flex-wrap:wrap}
+.foot-links a:hover{color:var(--pri)}
 
-@media (max-width:1024px){
-  .hero-grid,.code-layout,.core-grid,.wx-stage{grid-template-columns:1fr}
-  .cmp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .bento,.steps-grid,.pain-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* ===== Responsive ===== */
+@media (max-width:1040px){
+  .hero-grid,.wx-stage,.code-layout{grid-template-columns:minmax(0,1fr)}
+  .span-7,.span-5,.span-4{grid-column:span 6}
+  .bento-grid .bcard:last-child{grid-column:span 12}
+  .steps-line{display:none}
+}
+@media (max-width:900px){
+  .nav-links,.nav-gh{display:none}
+  .nav-menu-btn{display:inline-flex}
+  .wx-director{display:contents}
+  .wx-player-bar{order:1}
+  .wx-studio{order:2}
+  .fire-box{order:3}
+  .wx-scenes{order:4}
+  .wx-term{order:5}
 }
 @media (max-width:680px){
-  .nav-links{display:none}
-  .hero{padding:42px 0 52px}
-  section{padding:52px 0}
-  .wx-preview-sec{padding:20px 0 52px}
-  .wx-stage{padding:18px;gap:22px}
-  .phone-frame{width:300px;height:596px;border-radius:42px}
-  .cmp-grid,.bento,.steps-grid,.pain-grid,.core-grid{grid-template-columns:1fr}
-  .cta-band{padding:32px 24px}
+  .wrap{padding:0 16px}
+  .domain-pill{display:none}
+  .hero{padding:30px 0 44px}
+  .hero h1{font-size:clamp(26px,7vw,35px)}
+  .hero-line{flex-wrap:wrap;white-space:normal}
+  .hero-sub{font-size:15.5px;margin-bottom:22px}
+  .hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .hero-actions .btn{width:100%;padding:0 12px;font-size:14px}
+  .hero-actions .btn.pri{grid-column:1/-1}
+  .demo-shell{padding:14px;border-radius:18px}
+  .pipe-track{grid-template-columns:1fr auto 1fr;gap:5px;font-size:11px}
+  .pipe-rail:nth-of-type(2),.pipe-node:nth-of-type(2){display:none}
+  section{padding:44px 0}
+  .wx-stage{padding:14px;gap:14px;border-radius:20px}
+  .phone-frame{width:min(300px,100%);height:540px;border-radius:38px;padding:8px}
+  .phone-screen{border-radius:30px}
+  .wx-scenes{display:flex;overflow-x:auto;gap:8px;padding-bottom:4px;scrollbar-width:none}
+  .wx-scenes::-webkit-scrollbar{display:none}
+  .wx-scene{flex:0 0 206px}
+  .span-7,.span-5,.span-4,.bento-grid .bcard:last-child{grid-column:span 12}
+  .duel-lane{grid-template-columns:92px 1fr;row-gap:6px}
+  .duel-stat{grid-column:1/-1}
+  .err-translate{grid-template-columns:1fr}
+  .err-arrow{transform:rotate(90deg);justify-self:center}
+  .steps-track{grid-template-columns:1fr}
+  .cta-band{padding:28px 20px;border-radius:18px}
+  .cta-btns{width:100%;flex-direction:column}
+  .cta-btns .btn{width:100%}
+  .foot{flex-direction:column;align-items:flex-start}
+}
+@media (max-width:380px){
+  .hero-actions{grid-template-columns:1fr}
+  .fire-row{flex-direction:column}
+  .phone-frame{height:510px}
 }
 @media (prefers-reduced-motion:reduce){
-  .wx-msg-item,.wx-tap-dot.active{animation:none}
-  .wx-view,.wx-banner,.wx-unread,.wx-tab-dot{transition:none}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  .reveal{opacity:1;transform:none}
 }
 </style>
 </head>
 <body>
 
-<header class="nav-wrap">
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+<div class="bg-canvas" aria-hidden="true">
+  <div class="bg-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+</div>
+
+<header class="nav-wrap" id="nav-wrap">
   <div class="wrap nav">
     <a href="/" class="brand">
       <span class="logo" aria-hidden="true">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>
       </span>
       <span class="brand-name">WeCom Notify</span>
-      <span class="domain-pill mono">MIT 开源</span>
+      <span class="domain-pill mono">MIT</span>
     </a>
-    <nav class="nav-links" aria-label="主导航">
-      <a href="#preview">效果预览</a>
-      <a href="#painpoints">痛点与核心</a>
-      <a href="#compare">方案对比</a>
-      <a href="#features">核心能力</a>
+
+    <nav class="nav-links" id="nav-links" aria-label="主导航">
+      <a href="#preview">实景演示</a>
+      <a href="#features">核心特性</a>
       <a href="#steps">三步接入</a>
-      <a href="#examples">API 示例</a>
+      <a href="#examples">API</a>
     </nav>
+
     <div class="nav-cta">
-      <a class="btn sm" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer" title="查看 GitHub 开源仓库 xuliang2024/wechat-notify-agent"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>GitHub</a>
-      <a class="btn ghost sm" href="/console?mode=register">注册账号</a>
-      <a class="btn pri sm" href="/console">进入控制台 →</a>
+      <a class="btn sm nav-gh" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer" title="GitHub 开源仓库">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        GitHub
+      </a>
+      <a class="btn pri sm" href="/console">进入控制台 <span class="arr">→</span></a>
+      <button type="button" class="nav-menu-btn" id="nav-menu-btn" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-nav">
+        <svg class="ico-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        <svg class="ico-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
     </div>
   </div>
 </header>
 
+<div class="mobile-nav-backdrop" id="mobile-nav-backdrop" aria-hidden="true"></div>
+<nav class="mobile-nav" id="mobile-nav" aria-label="移动端导航">
+  <div class="mobile-nav-links">
+    <a href="#preview"><span>实景演示</span><span>→</span></a>
+    <a href="#features"><span>核心特性</span><span>→</span></a>
+    <a href="#steps"><span>三步接入</span><span>→</span></a>
+    <a href="#examples"><span>API</span><span>→</span></a>
+  </div>
+  <div class="mobile-nav-actions">
+    <a class="btn sm" href="/console?mode=register">注册</a>
+    <a class="btn sm" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <a class="btn pri sm full" href="/console">进入控制台 →</a>
+  </div>
+</nav>
+
 <main>
+  <!-- ===== Section 1: Hero ===== -->
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
         <div class="eyebrow">
           <span class="pulse-dot" aria-hidden="true"></span>
-          <span>免费开源（MIT）· 支持 Docker 一键自托管 · 公益演示站 botcall.me</span>
+          <span>MIT 开源 · Docker 一键自托管 · botcall.me</span>
         </div>
-        <h1>Agent 结果与业务通知，<br><em>全部直接发到个人微信</em></h1>
-        <p class="hero-sub">
-          无论是 AI Agent 跑完任务后的<strong>执行结果</strong>，还是<strong>工单流转、钉盘文件变动、巡检报表</strong>等关键数据通知，都不必守在终端或反复翻找后台——<strong>开源自托管</strong>或直接用体验站，配置一次拿到 <strong>API Key</strong>，任何系统一条 HTTP 请求直接弹窗到个人微信。
-        </p>
+        <h1>
+          <span class="hero-line"><span class="rotator-wrap"><span class="rotator-word" id="hero-rotator">Agent 结果</span></span>与业务通知，</span><br>
+          <em>全部直接发到个人微信</em>
+        </h1>
+        <p class="hero-sub">一条 HTTP 请求，无 24h 限制，秒级弹窗直达。</p>
         <div class="hero-actions">
-          <a class="btn pri lg" href="/console?mode=register">3 分钟免费接入</a>
-          <a class="btn lg" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>GitHub 源码 / 自托管 ↗</a>
-          <a class="btn ghost lg" href="#examples">查看 curl 示例</a>
+          <a class="btn pri lg" href="/console?mode=register">3 分钟免费接入 <span class="arr">→</span></a>
+          <a class="btn lg" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            GitHub ↗
+          </a>
+          <a class="btn ghost lg" href="#preview" id="hero-try-btn">⚡ 试发一条</a>
         </div>
-        <div class="trust-row">
-          <span class="trust-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>MIT 免费开源 · Docker 一键部署</span>
-          <span class="trust-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>Secret AES-256-GCM 加密</span>
-          <span class="trust-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>幂等键 + 自动退避重试</span>
+        <div class="hero-pills">
+          <span class="hpill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg>MIT 开源</span>
+          <span class="hpill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg>AES-256-GCM</span>
+          <span class="hpill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg>幂等 + 重试</span>
         </div>
       </div>
 
-      <div class="demo-shell" aria-label="实时流程演示">
-        <div class="demo-tabs" role="tablist">
-          <button type="button" class="dtab on" data-demo="agent">Agent 任务结果</button>
-          <button type="button" class="dtab" data-demo="ticket">工单通知</button>
-          <button type="button" class="dtab" data-demo="drive">钉盘与数据</button>
-          <button type="button" class="dtab" data-demo="ci">CI 部署通知</button>
+      <div class="demo-shell spot-card" aria-label="实时流程演示">
+        <div class="demo-bar">
+          <div class="demo-tabs" id="demo-tabs" role="tablist">
+            <span class="tab-slider" id="demo-slider" aria-hidden="true"></span>
+            <button type="button" class="dtab on" data-demo="agent">Agent 任务结果</button>
+            <button type="button" class="dtab" data-demo="ticket">工单通知</button>
+            <button type="button" class="dtab" data-demo="drive">钉盘与数据</button>
+            <button type="button" class="dtab" data-demo="ci">CI 部署通知</button>
+          </div>
+          <button type="button" class="send-mini" id="demo-resend" title="触发一次模拟发送">⚡ 发送</button>
         </div>
 
-        <div class="term-card">
+        <div class="term-card" id="demo-term">
           <div class="term-top">
             <span class="dots"><i></i><i></i><i></i></span>
             <span class="mono" id="demo-endpoint">POST /v1/messages</span>
@@ -715,18 +1155,18 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
           <pre class="term-pre mono" id="demo-req"></pre>
         </div>
 
-        <div class="pipe-line mono">
-          <span class="pipe-step">202 queued</span>
-          <span>→</span>
-          <span class="pipe-step">Worker 领取 · token 复用</span>
-          <span>→</span>
-          <span class="pipe-step" style="color:var(--ok)">● sent</span>
+        <div class="pipe-track mono" id="hero-pipe">
+          <span class="pipe-node" id="pn-1">202 queued</span>
+          <span class="pipe-rail" id="pr-1"><i></i></span>
+          <span class="pipe-node" id="pn-2">Worker · token</span>
+          <span class="pipe-rail" id="pr-2"><i></i></span>
+          <span class="pipe-node done" id="pn-3">● sent <span id="pn-ms">142ms</span></span>
         </div>
 
-        <div class="wx-card">
+        <div class="wx-card" id="demo-wx-card">
           <div class="wx-head">
-            <span class="wx-app"><span class="wx-badge">微</span><span id="demo-app">个人微信 · 告警服务通知</span></span>
-            <span class="mono" style="color:var(--ok);font-weight:600" id="demo-msgid">msgid: msg_8f2a9c</span>
+            <span class="wx-app"><span class="wx-badge">微</span><span id="demo-app">个人微信 · Agent 结果通知</span></span>
+            <span class="mono" style="color:var(--ok);font-weight:700" id="demo-msgid">msg_8f2a9c</span>
           </div>
           <div class="wx-bubble" id="demo-msg"></div>
           <div class="wx-meta">
@@ -738,27 +1178,31 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
     </div>
   </section>
 
-  <section id="preview" class="wx-preview-sec">
+  <!-- ===== Section 2: Interactive WeChat Live Stage ===== -->
+  <section id="preview" style="padding-top:20px">
     <div class="wrap">
-      <div class="sec-head">
-        <span class="sec-tag">微信实景演示</span>
-        <h2>一条请求发出，手机微信里长什么样？</h2>
-        <p>不必安装额外客户端，也不用守在终端前。下方用纯 HTML 实时还原个人微信接收过程——从系统横幅弹窗、聊天列表红点置顶，到自动进入会话逐条送达。</p>
+      <div class="sec-head reveal">
+        <div>
+          <span class="sec-tag">LIVE PREVIEW</span>
+          <h2>一条请求，手机微信秒弹</h2>
+        </div>
+        <span class="sec-sub-pill">支持直接发一条到右侧手机</span>
       </div>
 
-      <div class="wx-stage">
+      <div class="wx-stage reveal" id="wx-stage">
+        <div class="fly-packet" id="fly-packet" aria-hidden="true"></div>
+
         <div class="wx-director">
           <div class="wx-player-bar" aria-label="演示播放控制">
             <div class="wx-player-top">
               <div class="wx-status">
                 <span class="wx-live-dot" id="wx-live-dot" aria-hidden="true"></span>
-                <span id="wx-status-text">自动演示中</span>
+                <span id="wx-status-text">演示中</span>
                 <span class="wx-timecode mono" id="wx-timecode">00:00 / 00:21</span>
               </div>
               <div class="wx-ctrl-btns">
-                <button type="button" class="wx-cbtn" id="wx-btn-play" aria-label="暂停或继续演示">⏸ 暂停</button>
-                <button type="button" class="wx-cbtn" id="wx-btn-replay" aria-label="重新播放演示">↺ 重播</button>
-                <button type="button" class="wx-cbtn sim" id="wx-btn-sim">⚡ 模拟发一条</button>
+                <button type="button" class="wx-cbtn" id="wx-btn-play">⏸ 暂停</button>
+                <button type="button" class="wx-cbtn" id="wx-btn-replay">↺ 重播</button>
               </div>
             </div>
             <div class="wx-seek" id="wx-seek" role="slider" tabindex="0" aria-label="演示进度条" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -767,455 +1211,495 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
             </div>
           </div>
 
-          <div class="wx-term" aria-label="实时 API 请求联动">
+          <div class="fire-box" aria-label="自定义模拟推送">
+            <div class="fire-row">
+              <input class="fire-input" id="fire-input" type="text" maxlength="80" placeholder="输入任意消息，回车直达右侧微信..." aria-label="模拟消息内容">
+              <button type="button" class="fire-btn" id="wx-btn-sim">⚡ 发射</button>
+            </div>
+            <div class="fire-chips">
+              <button type="button" class="fchip" data-msg="Claude Code 已完成 PR #108，42 项单测全绿">⚡ 任务完成</button>
+              <button type="button" class="fchip" data-msg="api-node-02 CPU 已回落至 24%，服务恢复">⚡ 告警恢复</button>
+              <button type="button" class="fchip" data-msg="钉盘《11月对账单.xlsx》已归档，新增 18 条">⚡ 文件同步</button>
+            </div>
+          </div>
+
+          <div class="wx-scenes" id="wx-scenes" role="tablist" aria-label="分镜切换">
+            <button type="button" class="wx-scene on" data-scene="0" role="tab" aria-selected="true">
+              <span class="wx-scene-num mono">01</span>
+              <span class="wx-scene-name">列表弹窗 + 未读红点</span>
+              <span class="wx-scene-tag">列表页</span>
+              <span class="wx-scene-bar"></span>
+            </button>
+            <button type="button" class="wx-scene" data-scene="1" role="tab" aria-selected="false">
+              <span class="wx-scene-num mono">02</span>
+              <span class="wx-scene-name">进入会话 · Agent 回执</span>
+              <span class="wx-scene-tag">会话页</span>
+              <span class="wx-scene-bar"></span>
+            </button>
+            <button type="button" class="wx-scene" data-scene="2" role="tab" aria-selected="false">
+              <span class="wx-scene-num mono">03</span>
+              <span class="wx-scene-name">工单超时催办直达</span>
+              <span class="wx-scene-tag">业务告警</span>
+              <span class="wx-scene-bar"></span>
+            </button>
+            <button type="button" class="wx-scene" data-scene="3" role="tab" aria-selected="false">
+              <span class="wx-scene-num mono">04</span>
+              <span class="wx-scene-name">钉盘报表实时同步</span>
+              <span class="wx-scene-tag">数据变动</span>
+              <span class="wx-scene-bar"></span>
+            </button>
+            <button type="button" class="wx-scene" data-scene="4" role="tab" aria-selected="false">
+              <span class="wx-scene-num mono">05</span>
+              <span class="wx-scene-name">CI/CD 生产发布回执</span>
+              <span class="wx-scene-tag">部署上线</span>
+              <span class="wx-scene-bar"></span>
+            </button>
+          </div>
+
+          <div class="wx-term" id="wx-term" aria-label="实时 API 请求">
             <div class="wx-term-head">
               <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="mono wx-term-badge" id="wx-term-badge">准备发送</span>
             </div>
             <pre class="wx-term-cmd mono" id="wx-term-cmd"></pre>
             <div class="wx-term-foot mono">
-              <span id="wx-pipe-route">POST /v1/messages → 企业微信通道</span>
-              <span class="wx-pipe-state" id="wx-pipe-state">等待触发</span>
+              <span>POST /v1/messages</span>
+              <span class="wx-pipe-state" id="wx-pipe-state">就绪</span>
             </div>
-          </div>
-
-          <div class="wx-scenes" id="wx-scenes" role="tablist" aria-label="演示分镜列表">
-            <button type="button" class="wx-scene on" data-scene="0" role="tab" aria-selected="true">
-              <span class="wx-scene-num mono">01</span>
-              <span class="wx-scene-body">
-                <span class="wx-scene-title"><span>微信列表弹窗 + 红点提醒</span><span class="wx-scene-tag">列表页</span></span>
-                <span class="wx-scene-desc">Agent 跑完发出请求，手机顶部弹出微信横幅，WeCom Notify 置顶亮起未读红点。</span>
-              </span>
-              <span class="wx-scene-bar"></span>
-            </button>
-            <button type="button" class="wx-scene" data-scene="1" role="tab" aria-selected="false">
-              <span class="wx-scene-num mono">02</span>
-              <span class="wx-scene-body">
-                <span class="wx-scene-title"><span>点进会话 · Agent 任务回执</span><span class="wx-scene-tag">会话页</span></span>
-                <span class="wx-scene-desc">点击进入企业微信应用会话，完整查看测试结果与发布就绪提醒。</span>
-              </span>
-              <span class="wx-scene-bar"></span>
-            </button>
-            <button type="button" class="wx-scene" data-scene="2" role="tab" aria-selected="false">
-              <span class="wx-scene-num mono">03</span>
-              <span class="wx-scene-body">
-                <span class="wx-scene-title"><span>工单超时催办即时推送</span><span class="wx-scene-tag">业务告警</span></span>
-                <span class="wx-scene-desc">工单系统回调触发推送，客户补充截图后秒级弹入个人微信。</span>
-              </span>
-              <span class="wx-scene-bar"></span>
-            </button>
-            <button type="button" class="wx-scene" data-scene="3" role="tab" aria-selected="false">
-              <span class="wx-scene-num mono">04</span>
-              <span class="wx-scene-body">
-                <span class="wx-scene-title"><span>钉盘文件与对账数据变动</span><span class="wx-scene-tag">数据同步</span></span>
-                <span class="wx-scene-desc">重要报表上传或目录变动，精准推送给指定成员，不错过关键更新。</span>
-              </span>
-              <span class="wx-scene-bar"></span>
-            </button>
-            <button type="button" class="wx-scene" data-scene="4" role="tab" aria-selected="false">
-              <span class="wx-scene-num mono">05</span>
-              <span class="wx-scene-body">
-                <span class="wx-scene-title"><span>CI/CD 生产发布同步回执</span><span class="wx-scene-tag">部署上线</span></span>
-                <span class="wx-scene-desc">流水线收尾推送 prod 上线结果，所有发布记录自动沉淀在微信中。</span>
-              </span>
-              <span class="wx-scene-bar"></span>
-            </button>
           </div>
         </div>
 
-        <div class="wx-studio">
-          <div class="phone-frame" aria-label="个人微信界面实时模拟">
-            <div class="phone-screen">
-              <div class="ios-status">
-                <span id="wx-phone-clock">18:42</span>
-                <div class="ios-island" aria-hidden="true"></div>
-                <div class="ios-icons" aria-hidden="true">
-                  <svg width="15" height="11" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
-                  <svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0"/><path d="M4.2 7a5.8 5.8 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg>
-                  <svg width="22" height="11" viewBox="0 0 25 12" fill="none"><rect x=".8" y=".8" width="20.4" height="10.4" rx="2.6" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="15.2" height="6.8" rx="1.2" fill="currentColor"/><path d="M22.8 4.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                </div>
-              </div>
-
-              <div class="wx-banner" id="wx-banner" role="button" tabindex="0" aria-label="微信新消息横幅">
-                <div class="wx-banner-ico" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 4C5.36 4 2 6.69 2 10c0 1.89 1.08 3.57 2.78 4.66L4 17.5l3.08-1.54c.76.22 1.57.34 2.42.34.33 0 .66-.02.98-.06A5.6 5.6 0 0 1 10 14c0-3.31 3.13-6 7-6 .15 0 .3.01.44.02C16.65 5.67 13.39 4 9.5 4zm-2.3 4.8a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm4.6 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/><path d="M17 9.5c-3.31 0-6 2.13-6 4.75S13.69 19 17 19c.68 0 1.33-.09 1.94-.26L21.5 20l-.64-2.25A4.6 4.6 0 0 0 23 14.25c0-2.62-2.69-4.75-6-4.75zm-2 4.1a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7zm4 0a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7z"/></svg>
-                </div>
-                <div class="wx-banner-body">
-                  <div class="wx-banner-top">
-                    <span class="wx-banner-app">微信 · WeCom Notify</span>
-                    <span class="wx-banner-time" id="wx-banner-time">现在</span>
+        <div class="wx-studio" id="wx-studio">
+          <div class="phone-ripple" id="phone-ripple" aria-hidden="true"></div>
+          <div class="phone-tilt" id="phone-tilt">
+            <div class="phone-frame" id="phone-frame" aria-label="个人微信界面实时模拟">
+              <div class="phone-screen">
+                <div class="ios-status">
+                  <span id="wx-phone-clock">18:42</span>
+                  <div class="ios-island" id="ios-island" aria-hidden="true">
+                    <span class="island-wx">微</span>
+                    <span class="island-wave"><i></i><i></i><i></i><i></i></span>
+                    <span class="island-dot"></span>
                   </div>
-                  <div class="wx-banner-txt" id="wx-banner-txt">重构与 75 项测试全部通过，可以切流量了</div>
-                </div>
-              </div>
-
-              <div class="wx-viewport" id="wx-viewport">
-                <!-- View 1: WeChat Conversation List -->
-                <div class="wx-view wx-view-list">
-                  <div class="wx-nav">
-                    <span style="width:36px"></span>
-                    <span class="wx-nav-title" id="wx-list-title">微信</span>
-                    <div class="wx-nav-actions" aria-hidden="true">
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-                    </div>
+                  <div class="ios-icons" aria-hidden="true">
+                    <svg width="15" height="11" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+                    <svg width="14" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0"/><path d="M4.2 7a5.8 5.8 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg>
+                    <svg width="22" height="11" viewBox="0 0 25 12" fill="none"><rect x=".8" y=".8" width="20.4" height="10.4" rx="2.6" stroke="currentColor" stroke-width="1.3"/><rect x="2.6" y="2.6" width="15.2" height="6.8" rx="1.2" fill="currentColor"/><path d="M22.8 4.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                   </div>
-                  <div class="wx-search-bar" aria-hidden="true">
-                    <div class="wx-search-pill">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-                      <span>搜索</span>
-                    </div>
-                  </div>
-                  <div class="wx-list">
-                    <div class="wx-row hero-row" id="wx-hero-row" role="button" tabindex="0">
-                      <div class="wx-avatar wecom">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-                        <span class="wx-unread" id="wx-unread-badge">1</span>
-                      </div>
-                      <div class="wx-row-main">
-                        <div class="wx-row-top">
-                          <span class="wx-row-name"><span>WeCom Notify</span><span class="wx-corp-tag">@企业微信</span></span>
-                          <span class="wx-row-time" id="wx-hero-time">18:36</span>
-                        </div>
-                        <div class="wx-row-msg" id="wx-hero-preview">通道校验通过，等待新任务通知...</div>
-                      </div>
-                      <span class="wx-tap-dot" id="wx-tap-dot" aria-hidden="true"></span>
-                    </div>
-
-                    <div class="wx-row">
-                      <div class="wx-avatar file" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                      </div>
-                      <div class="wx-row-main">
-                        <div class="wx-row-top">
-                          <span class="wx-row-name">文件传输助手</span>
-                          <span class="wx-row-time">17:50</span>
-                        </div>
-                        <div class="wx-row-msg">[文件] docker-compose.yml</div>
-                      </div>
-                    </div>
-
-                    <div class="wx-row">
-                      <div class="wx-avatar grp1" aria-hidden="true">研</div>
-                      <div class="wx-row-main">
-                        <div class="wx-row-top">
-                          <span class="wx-row-name">核心服务发布值班群 (6)</span>
-                          <span class="wx-row-time">16:25</span>
-                        </div>
-                        <div class="wx-row-msg">Carol: 今晚灰度切量前发下群里</div>
-                      </div>
-                    </div>
-
-                    <div class="wx-row">
-                      <div class="wx-avatar grp2" aria-hidden="true">产</div>
-                      <div class="wx-row-main">
-                        <div class="wx-row-top">
-                          <span class="wx-row-name">产品与客户工单协同</span>
-                          <span class="wx-row-time">14:12</span>
-                        </div>
-                        <div class="wx-row-msg">Bob: 客户反馈的新截图已上传工单</div>
-                      </div>
-                    </div>
-
-                    <div class="wx-row">
-                      <div class="wx-avatar sub" aria-hidden="true">订</div>
-                      <div class="wx-row-main">
-                        <div class="wx-row-top">
-                          <span class="wx-row-name">订阅号消息</span>
-                          <span class="wx-row-time">昨天</span>
-                        </div>
-                        <div class="wx-row-msg">[3条] 技术周刊：AI Agent 工程实践</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="wx-tabbar" aria-hidden="true">
-                    <div class="wx-tab on">
-                      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.82 2 11.5c0 2.52 1.3 4.78 3.38 6.32L4.5 21l3.66-1.83c1.19.35 2.48.55 3.84.55 5.52 0 10-3.82 10-8.22C22 6.82 17.52 3 12 3z"/></svg>
-                      <span>微信</span>
-                      <span class="wx-tab-dot" id="wx-tab-badge">1</span>
-                    </div>
-                    <div class="wx-tab">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                      <span>通讯录</span>
-                    </div>
-                    <div class="wx-tab">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-                      <span>发现</span>
-                    </div>
-                    <div class="wx-tab">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg>
-                      <span>我</span>
-                    </div>
-                  </div>
-                  <div class="ios-home-bar" aria-hidden="true"><span></span></div>
                 </div>
 
-                <!-- View 2: WeChat Chat Detail -->
-                <div class="wx-view wx-view-chat">
-                  <div class="wx-nav">
-                    <button type="button" class="wx-nav-back" id="wx-btn-back" aria-label="返回微信聊天列表">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                      <span>微信</span>
-                    </button>
-                    <div class="wx-nav-center">
-                      <b>WeCom Notify</b>
-                      <span>企业微信 · 官方推送通道</span>
+                <div class="wx-banner" id="wx-banner" role="button" tabindex="0" aria-label="微信新消息横幅">
+                  <div class="wx-banner-ico" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 4C5.36 4 2 6.69 2 10c0 1.89 1.08 3.57 2.78 4.66L4 17.5l3.08-1.54c.76.22 1.57.34 2.42.34.33 0 .66-.02.98-.06A5.6 5.6 0 0 1 10 14c0-3.31 3.13-6 7-6 .15 0 .3.01.44.02C16.65 5.67 13.39 4 9.5 4zm-2.3 4.8a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm4.6 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/><path d="M17 9.5c-3.31 0-6 2.13-6 4.75S13.69 19 17 19c.68 0 1.33-.09 1.94-.26L21.5 20l-.64-2.25A4.6 4.6 0 0 0 23 14.25c0-2.62-2.69-4.75-6-4.75zm-2 4.1a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7zm4 0a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7z"/></svg>
+                  </div>
+                  <div class="wx-banner-body">
+                    <div class="wx-banner-top">
+                      <span class="wx-banner-app">微信 · WeCom Notify</span>
+                      <span class="wx-banner-time">现在</span>
                     </div>
-                    <div class="wx-nav-actions" aria-hidden="true">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                    <div class="wx-banner-txt" id="wx-banner-txt">重构与 75 项测试全部通过，可以切流量了</div>
+                  </div>
+                </div>
+
+                <div class="wx-viewport" id="wx-viewport">
+                  <div class="wx-view wx-view-list">
+                    <div class="wx-nav">
+                      <span style="width:36px"></span>
+                      <span class="wx-nav-title" id="wx-list-title">微信</span>
+                      <div class="wx-nav-actions" aria-hidden="true">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                      </div>
                     </div>
+                    <div class="wx-search-bar" aria-hidden="true">
+                      <div class="wx-search-pill">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                        <span>搜索</span>
+                      </div>
+                    </div>
+                    <div class="wx-list">
+                      <div class="wx-row hero-row" id="wx-hero-row" role="button" tabindex="0">
+                        <div class="wx-avatar wecom">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+                          <span class="wx-unread" id="wx-unread-badge">1</span>
+                        </div>
+                        <div class="wx-row-main">
+                          <div class="wx-row-top">
+                            <span class="wx-row-name"><span>WeCom Notify</span><span class="wx-corp-tag">@企业微信</span></span>
+                            <span class="wx-row-time" id="wx-hero-time">18:36</span>
+                          </div>
+                          <div class="wx-row-msg" id="wx-hero-preview">通道已就绪，等待消息...</div>
+                        </div>
+                        <span class="wx-tap-dot" id="wx-tap-dot" aria-hidden="true"></span>
+                      </div>
+                      <div class="wx-row">
+                        <div class="wx-avatar file" aria-hidden="true">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        </div>
+                        <div class="wx-row-main">
+                          <div class="wx-row-top"><span class="wx-row-name">文件传输助手</span><span class="wx-row-time">17:50</span></div>
+                          <div class="wx-row-msg">[文件] docker-compose.yml</div>
+                        </div>
+                      </div>
+                      <div class="wx-row">
+                        <div class="wx-avatar grp1" aria-hidden="true">研</div>
+                        <div class="wx-row-main">
+                          <div class="wx-row-top"><span class="wx-row-name">研发值班群 (6)</span><span class="wx-row-time">16:25</span></div>
+                          <div class="wx-row-msg">Carol: 灰度切量完成</div>
+                        </div>
+                      </div>
+                      <div class="wx-row">
+                        <div class="wx-avatar grp2" aria-hidden="true">产</div>
+                        <div class="wx-row-main">
+                          <div class="wx-row-top"><span class="wx-row-name">工单协同</span><span class="wx-row-time">14:12</span></div>
+                          <div class="wx-row-msg">Bob: 新截图已上传</div>
+                        </div>
+                      </div>
+                      <div class="wx-row">
+                        <div class="wx-avatar sub" aria-hidden="true">订</div>
+                        <div class="wx-row-main">
+                          <div class="wx-row-top"><span class="wx-row-name">订阅号消息</span><span class="wx-row-time">昨天</span></div>
+                          <div class="wx-row-msg">[3条] AI Agent 工程实践</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="wx-tabbar" aria-hidden="true">
+                      <div class="wx-tab on">
+                        <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.82 2 11.5c0 2.52 1.3 4.78 3.38 6.32L4.5 21l3.66-1.83c1.19.35 2.48.55 3.84.55 5.52 0 10-3.82 10-8.22C22 6.82 17.52 3 12 3z"/></svg>
+                        <span>微信</span>
+                        <span class="wx-tab-dot" id="wx-tab-badge">1</span>
+                      </div>
+                      <div class="wx-tab">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>通讯录</span>
+                      </div>
+                      <div class="wx-tab">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                        <span>发现</span>
+                      </div>
+                      <div class="wx-tab">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg>
+                        <span>我</span>
+                      </div>
+                    </div>
+                    <div class="ios-home-bar" aria-hidden="true"><span></span></div>
                   </div>
 
-                  <div class="wx-chat-scroll" id="wx-chat-scroll" aria-live="polite">
-                    <div class="wx-chat-time">今天 18:42</div>
+                  <div class="wx-view wx-view-chat">
+                    <div class="wx-nav">
+                      <button type="button" class="wx-nav-back" id="wx-btn-back" aria-label="返回微信列表">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        <span>微信</span>
+                      </button>
+                      <div class="wx-nav-center">
+                        <b>WeCom Notify</b>
+                        <span>企业微信 · 官方通道</span>
+                      </div>
+                      <div class="wx-nav-actions" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                      </div>
+                    </div>
+                    <div class="wx-chat-scroll" id="wx-chat-scroll" aria-live="polite">
+                      <div class="wx-chat-time">今天 18:42</div>
+                    </div>
+                    <div class="wx-chat-input" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a3.5 3.5 0 0 1 0 5M12.5 7.5a6.5 6.5 0 0 1 0 9"/></svg>
+                      <div class="wx-input-box">单向直达 · 无需回复激活</div>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                    </div>
+                    <div class="ios-home-bar" aria-hidden="true"><span></span></div>
                   </div>
-
-                  <div class="wx-chat-input" aria-hidden="true">
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a3.5 3.5 0 0 1 0 5M12.5 7.5a6.5 6.5 0 0 1 0 9"/></svg>
-                    <div class="wx-input-box">单向通知通道 · 无需回复激活</div>
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/></svg>
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-                  </div>
-                  <div class="ios-home-bar" aria-hidden="true"><span></span></div>
                 </div>
               </div>
             </div>
           </div>
           <div class="wx-studio-cap">
-            <span class="pulse-dot" style="width:6px;height:6px;box-shadow:none"></span>
-            <span>纯 HTML/CSS 微信实景模拟 · 支持点击进度条或直接操作手机界面</span>
+            <span class="pulse-dot" style="width:6px;height:6px"></span>
+            <span>点击手机交互 · 移动鼠标 3D 视差</span>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="painpoints" class="sec-alt">
+  <!-- ===== Section 3: Dynamic Bento Capabilities ===== -->
+  <section id="features">
     <div class="wrap">
-      <div class="sec-head">
-        <span class="sec-tag">痛点与核心</span>
-        <h2>为什么结果与重要数据，都要发到个人微信？</h2>
-        <p>每个人每天打开频次最高、响应最及时的入口就是个人微信。把原本散落在终端与各业务后台的消息收口到一处，重要结果不再漏看。</p>
+      <div class="sec-head reveal">
+        <div>
+          <span class="sec-tag">CAPABILITIES</span>
+          <h2>核心硬实力，一眼看懂</h2>
+        </div>
+        <span class="sec-sub-pill">点击卡片内的交互控件体验</span>
       </div>
 
-      <div class="pain-grid">
-        <div class="pcard">
-          <span class="ptag">痛点 01</span>
-          <h3>AI 任务跑完不知道</h3>
-          <p>Agent 改代码、跑测试或处理数据经常耗时几分钟到几小时，一旦离开终端，根本不知道何时执行完毕、结果如何。</p>
+      <div class="bento-grid">
+        <!-- Card 1 (span 7): Interactive Channel Comparison Duel -->
+        <div class="bcard spot-card span-7 reveal">
+          <div class="bhead">
+            <div class="btitle">
+              <span class="bico green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+              <h3>无 24h 限制，随时直达</h3>
+            </div>
+            <div class="duel-tabs" id="duel-tabs">
+              <button type="button" class="duel-tab on" data-vs="ilink">vs iLink Bot</button>
+              <button type="button" class="duel-tab" data-vs="serverchan">vs Server酱</button>
+              <button type="button" class="duel-tab" data-vs="script">vs 手写脚本</button>
+            </div>
+          </div>
+          <div class="duel-stage">
+            <div class="duel-lane win">
+              <span class="duel-name">WeCom Notify</span>
+              <div class="duel-track"><span class="duel-beam"></span></div>
+              <span class="duel-stat ok mono">∞ 官方常通</span>
+            </div>
+            <div class="duel-lane">
+              <span class="duel-name" id="duel-opp-name">微信 iLink Bot</span>
+              <div class="duel-track"><span class="duel-block" id="duel-opp-bar"></span></div>
+              <span class="duel-stat bad mono" id="duel-opp-stat">✕ 24h 窗口 · 约 10 条</span>
+            </div>
+          </div>
+          <div class="duel-chips">
+            <span class="duel-chip ok">✓ 无需用户先发消息</span>
+            <span class="duel-chip ok">✓ Token 串行复用</span>
+            <span class="duel-chip ok">✓ MIT 自托管免费</span>
+          </div>
         </div>
-        <div class="pcard">
-          <span class="ptag">痛点 02</span>
-          <h3>工单、钉盘等通知太分散</h3>
-          <p>工单指派与超时催办、钉盘文件上传更新、后台巡检和报表数据散落在不同网页与 App，不逐个点开就容易错过。</p>
-        </div>
-        <div class="pcard">
-          <span class="ptag">痛点 03</span>
-          <h3>个人微信极难稳定直达</h3>
-          <p>个人微信缺乏稳定的单向推送能力；常规替代方案受限于 24 小时会话窗口或日配额，自写脚本又难保证幂等与重试。</p>
-        </div>
-      </div>
 
-      <div class="core-grid">
-        <div class="core-card">
-          <div class="core-head">
-            <span class="core-num">核心 1</span>
-            <h3>任务结果直接发送到个人微信</h3>
+        <!-- Card 2 (span 5): Live State Machine -->
+        <div class="bcard spot-card span-5 reveal" data-delay="1">
+          <div class="bhead">
+            <div class="btitle">
+              <span class="bico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg></span>
+              <h3>绝不静默丢消息</h3>
+            </div>
+            <span class="btag ok">终态可查</span>
           </div>
-          <p>AI Agent、Claude Code、CI 流水线或定时计算脚本跑完后，通过一条 HTTP 请求把成功摘要、异常报错与链接直接推到个人微信。</p>
-          <div class="tag-row">
-            <span class="mini-tag">AI Agent 结果</span>
-            <span class="mini-tag">构建与部署回执</span>
-            <span class="mini-tag">定时任务汇报</span>
+          <div class="state-flow mono" id="state-flow">
+            <span class="st-pill on" data-st="0">queued</span>
+            <span class="st-arrow">→</span>
+            <span class="st-pill" data-st="1">sending</span>
+            <span class="st-arrow">→</span>
+            <span class="st-pill sent" data-st="2">sent</span>
+          </div>
+          <div class="st-foot">
+            <span class="mono" id="st-note">partial 标出 invaliduser · 一键重试</span>
+            <button type="button" class="st-replay" id="st-replay">↺ 演示</button>
           </div>
         </div>
-        <div class="core-card">
-          <div class="core-head">
-            <span class="core-num">核心 2</span>
-            <h3>工单、钉盘等业务通知直达个人微信</h3>
+
+        <!-- Card 3 (span 4): Backoff & Idempotency -->
+        <div class="bcard spot-card span-4 reveal">
+          <div class="bhead">
+            <div class="btitle">
+              <span class="bico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/></svg></span>
+              <h3>幂等 + 退避重试</h3>
+            </div>
           </div>
-          <p>只要能发 Webhook 或跑脚本的系统，都能把关键业务动态直接推到个人微信——新工单提醒、钉盘文件/目录变动、核心指标报表一触即达。</p>
-          <div class="tag-row">
-            <span class="mini-tag">工单流转催办</span>
-            <span class="mini-tag">钉盘文件变动</span>
-            <span class="mini-tag">订单 / 巡检数据</span>
+          <div class="backoff-bars mono" id="backoff-bars">
+            <div class="bbar-col"><span class="bbar lit" style="height:24%"></span><span class="bbar-lbl">2s</span></div>
+            <div class="bbar-col"><span class="bbar" style="height:40%"></span><span class="bbar-lbl">5s</span></div>
+            <div class="bbar-col"><span class="bbar" style="height:58%"></span><span class="bbar-lbl">15s</span></div>
+            <div class="bbar-col"><span class="bbar" style="height:78%"></span><span class="bbar-lbl">60s</span></div>
+            <div class="bbar-col"><span class="bbar" style="height:100%"></span><span class="bbar-lbl">300s</span></div>
+          </div>
+          <div class="idem-strip mono">
+            <span>Idempotency-Key</span>
+            <span>200 Replayed</span>
+          </div>
+        </div>
+
+        <!-- Card 4 (span 4): Live AES Cipher Scramble -->
+        <div class="bcard spot-card span-4 reveal" data-delay="1">
+          <div class="bhead">
+            <div class="btitle">
+              <span class="bico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+              <h3>密钥零明文落库</h3>
+            </div>
+          </div>
+          <div class="cipher-box mono" id="cipher-box" title="点击或悬停重新加密">
+            <div class="cipher-row">
+              <span class="cipher-key">Secret / Key</span>
+              <span class="cipher-badge">● AES-256-GCM</span>
+            </div>
+            <div class="cipher-val" id="cipher-val">9F4A • C8E1 • 7B2D • 03A6</div>
+            <div class="cipher-row" style="color:#64748B;font-size:11px">
+              <span>API Key 仅存 SHA-256</span>
+              <span>点击轮换</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 5 (span 4): Dual Channel SVG Router -->
+        <div class="bcard spot-card span-4 reveal" data-delay="2">
+          <div class="bhead">
+            <div class="btitle">
+              <span class="bico green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4"/></svg></span>
+              <h3>双通道统一路由</h3>
+            </div>
+          </div>
+          <div class="router-viz">
+            <svg viewBox="0 0 300 96" fill="none" aria-label="单入口分流至自建应用与群机器人">
+              <path id="rt-p1" d="M72 48 C126 48, 134 22, 188 22" stroke="#CBD5E1" stroke-width="2.2" stroke-dasharray="4 4"/>
+              <path id="rt-p2" d="M72 48 C126 48, 134 74, 188 74" stroke="#CBD5E1" stroke-width="2.2" stroke-dasharray="4 4"/>
+              <circle r="4.2" fill="#2563EB">
+                <animateMotion dur="2.1s" repeatCount="indefinite" path="M72 48 C126 48, 134 22, 188 22"/>
+              </circle>
+              <circle r="4.2" fill="#07C160">
+                <animateMotion dur="2.1s" begin="1.05s" repeatCount="indefinite" path="M72 48 C126 48, 134 74, 188 74"/>
+              </circle>
+              <rect x="4" y="31" width="70" height="34" rx="9" fill="#0F172A"/>
+              <text x="39" y="52" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="ui-monospace,monospace">API</text>
+              <rect x="186" y="6" width="110" height="32" rx="9" fill="#EFF6FF" stroke="#93C5FD"/>
+              <text x="241" y="26" text-anchor="middle" fill="#1D4ED8" font-size="11.5" font-weight="700">自建应用 · 个人</text>
+              <rect x="186" y="58" width="110" height="32" rx="9" fill="#ECFDF5" stroke="#86EFAC"/>
+              <text x="241" y="78" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="700">Webhook · 群</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Card 6 (span 5): Per-Key Rate Limit & TTL -->
+        <div class="bcard spot-card span-5 reveal">
+          <div class="bhead">
+            <div class="btitle">
+              <span class="bico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg></span>
+              <h3>按 Key 限流与过期</h3>
+            </div>
+            <span class="btag mono">wk_live_</span>
+          </div>
+          <div class="rate-box">
+            <div class="rate-top mono">
+              <span style="color:var(--dim)">速率上限</span>
+              <span style="color:var(--pri)" id="rate-val">24 / 60 req/m</span>
+            </div>
+            <div class="rate-meter"><div class="rate-fill" id="rate-fill"></div></div>
+            <div class="ttl-row mono" id="ttl-row">
+              <button type="button" class="ttl-btn on" data-pct="38" data-txt="23 / 60 req/m">30 天</button>
+              <button type="button" class="ttl-btn" data-pct="66" data-txt="40 / 60 req/m">90 天</button>
+              <button type="button" class="ttl-btn" data-pct="92" data-txt="55 / 60 req/m">永不过期</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 7 (span 7): Actionable Error Translator -->
+        <div class="bcard spot-card span-7 reveal" data-delay="1">
+          <div class="bhead">
+            <div class="btitle">
+              <span class="bico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+              <h3>错误说人话，自带修复路径</h3>
+            </div>
+            <div class="err-tabs mono" id="err-tabs">
+              <button type="button" class="etab on" data-err="60020">60020</button>
+              <button type="button" class="etab" data-err="40001">40001</button>
+              <button type="button" class="etab" data-err="81013">81013</button>
+            </div>
+          </div>
+          <div class="err-translate">
+            <div class="err-raw mono" id="err-raw">errcode: 60020<br>IP_NOT_TRUSTED</div>
+            <div class="err-arrow" aria-hidden="true">→</div>
+            <div class="err-fix" id="err-fix">fix: 企业微信后台 → 应用管理 → 企业可信 IP → 添加服务器公网 IP</div>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="compare">
-    <div class="wrap">
-      <div class="sec-head">
-        <span class="sec-tag">方案对比</span>
-        <h2>为什么专门做一套企业微信推送网关？</h2>
-        <p>现有个人微信推送通道往往受制于会话窗口、每日配额或缺乏可靠性保障；自己写脚本又得反复维护 token 与重试逻辑。</p>
-      </div>
-      <div class="cmp-grid">
-        <div class="cmp-card">
-          <span class="cmp-badge">常见方案</span>
-          <h3>微信 iLink Bot</h3>
-          <ul class="cmp-list">
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>受限于 24 小时会话窗口</li>
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>必须用户先发消息激活，约 10 条/24h</li>
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2"><circle cx="12" cy="12" r="9"/></svg>适合双向对话，不适合单向通知</li>
-          </ul>
-        </div>
-        <div class="cmp-card">
-          <span class="cmp-badge">常见方案</span>
-          <h3>Server酱 / 公众号</h3>
-          <ul class="cmp-list">
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>免费额度较少（如 5 条/天）</li>
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>第三方实名与公众号跳转链路长</li>
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2"><circle cx="12" cy="12" r="9"/></svg>难以按团队成员与可见范围分发</li>
-          </ul>
-        </div>
-        <div class="cmp-card">
-          <span class="cmp-badge">常见方案</span>
-          <h3>自己手写脚本</h3>
-          <ul class="cmp-list">
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>多脚本并发刷新 token 易互相踢失效</li>
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>超时重发缺幂等，容易连推两条</li>
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2"><circle cx="12" cy="12" r="9"/></svg>只拿回 errcode 数字，排查靠翻文档</li>
-          </ul>
-        </div>
-        <div class="cmp-card win">
-          <span class="cmp-badge">本平台</span>
-          <h3>WeCom Notify</h3>
-          <ul class="cmp-list">
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>借由企业微信官方通道直达个人微信，无 24h 窗口限制</li>
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>全工作空间串行管理 access_token</li>
-            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>幂等重放 + 退避重试 + 失败原因直出</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="features" class="sec-alt">
-    <div class="wrap">
-      <div class="sec-head">
-        <span class="sec-tag">核心能力</span>
-        <h2>为自动化场景打磨的工程细节</h2>
-        <p>面向个人开发者与小型研发团队：配置简单到填表单，底层队列、加密与排障按生产标准设计。</p>
-      </div>
-      <div class="bento">
-        <div class="fcard">
-          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg></div>
-          <h3>绝不静默丢消息</h3>
-          <p>每条消息都有明确终态：<code>sent</code>、<code>partial</code>（会明确列出未送达的 <code>invaliduser</code>）、<code>failed</code> 或 <code>dead</code>，失败记录支持控制台一键重试。</p>
-        </div>
-        <div class="fcard">
-          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></div>
-          <h3>并发幂等与退避重试</h3>
-          <p>支持 <code>Idempotency-Key</code> 请求头，同一键重试返回 <code>200</code> 与原记录不重发；上游超时或限流按 <code>2s → 5s → 15s → 60s → 300s</code> 自动退避，并开启 15 分钟防重校验。</p>
-        </div>
-        <div class="fcard">
-          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-          <h3>密钥不落地明文</h3>
-          <p>企业微信 Secret 使用 <code>AES-256-GCM</code> 加密落库并支持主密钥轮换；Agent 使用的 <code>wk_live_</code> API Key 仅存 SHA-256 哈希，只在创建时展示一次。</p>
-        </div>
-        <div class="fcard">
-          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
-          <h3>接入即验真，错误说人话</h3>
-          <p>保存通道当场调用 <code>gettoken</code> 与 <code>agent/get</code> 校验凭据和可信 IP；出错时把企业微信 <code>errcode</code> 翻译成「去管理后台点哪里修」。</p>
-        </div>
-        <div class="fcard">
-          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-          <h3>自建应用 + 群机器人双通道</h3>
-          <p>既支持绑定企业微信自建应用（按 <code>userid</code> 或 <code>@all</code> 推送），也支持添加企业微信群机器人 Webhook（白名单严格校验为官方域名）。</p>
-        </div>
-        <div class="fcard">
-          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="M4.93 19.07l2.83-2.83"/><path d="M16.24 7.76l2.83-2.83"/></svg></div>
-          <h3>按 Key 限流与生命周期</h3>
-          <p>可以为每个 Agent 或脚本签发独立 Key，限定允许发往的通道、每分钟请求上限，并设置 30 天、90 天或永不过期，随时一键吊销。</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
+  <!-- ===== Section 4: Animated 3-Step Track ===== -->
   <section id="steps">
     <div class="wrap">
-      <div class="sec-head">
-        <span class="sec-tag">三步接入</span>
-        <h2>从零到微信弹出第一条消息，大约 3 分钟</h2>
-        <p>控制台内置了逐屏企业微信后台指南，不需要自己翻开发文档拼接口。</p>
+      <div class="sec-head reveal">
+        <div>
+          <span class="sec-tag">3 STEPS</span>
+          <h2>三步上线，约 3 分钟</h2>
+        </div>
       </div>
-      <div class="steps-grid">
-        <div class="scard">
-          <span class="snum mono">STEP 01</span>
-          <h3>填一次企业微信凭据</h3>
-          <p>按控制台向导复制 <code>corpid</code>、<code>Secret</code> 与 <code>AgentId</code>（或粘贴群机器人 Webhook）。点击保存即实时验证并确认企业可信 IP。</p>
+
+      <div class="steps-track reveal" id="steps-track">
+        <div class="steps-line" aria-hidden="true"><i></i></div>
+        <div class="scard spot-card active" data-step="0">
+          <div class="scard-top">
+            <span class="snum mono">01</span>
+            <span class="btag">实时验真</span>
+          </div>
+          <h3>绑定企业微信</h3>
+          <p>填 <code>corpid</code> / <code>Secret</code>，自动校验可信 IP</p>
         </div>
-        <div class="scard">
-          <span class="snum mono">STEP 02</span>
-          <h3>勾选接收人并拿 API Key</h3>
-          <p>系统自动拉取应用可见范围内的成员列表，勾选接收人后一键生成专属 <code>wk_live_...</code> Key 与 <code>.env</code> 片段。</p>
+        <div class="scard spot-card" data-step="1">
+          <div class="scard-top">
+            <span class="snum mono">02</span>
+            <span class="btag">一键生成</span>
+          </div>
+          <h3>勾选成员拿 Key</h3>
+          <p>拉取可见成员，生成专属 <code>wk_live_</code></p>
         </div>
-        <div class="scard">
-          <span class="snum mono">STEP 03</span>
-          <h3>发送测试并接入 Agent</h3>
-          <p>在向导最后一步发送真实测试消息，在手机微信确认收到后，把一行 <code>curl</code> 放进 Claude Code、Cursor 或 CI 脚本即可。</p>
+        <div class="scard spot-card" data-step="2">
+          <div class="scard-top">
+            <span class="snum mono">03</span>
+            <span class="btag ok">即刻弹窗</span>
+          </div>
+          <h3>一行请求发微信</h3>
+          <p>粘贴 <code>curl</code> 到 Agent 或 CI，秒达微信</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="examples" class="sec-alt">
+  <!-- ===== Section 5: API Playground & CTA ===== -->
+  <section id="examples" style="padding-bottom:36px">
     <div class="wrap">
-      <div class="sec-head">
-        <span class="sec-tag">即插即用</span>
-        <h2>任何能发 HTTP 请求的地方都能调用</h2>
-        <p>无需安装专用 SDK。AI Agent、工单系统回调、钉盘同步脚本都能直接接入；默认异步返回 <code>202</code>，加上 <code>"async": false</code> 也可等待最多 10 秒拿到终态结果。</p>
+      <div class="sec-head reveal">
+        <div>
+          <span class="sec-tag">ONE HTTP CALL</span>
+          <h2>无需 SDK，随时调用</h2>
+        </div>
       </div>
 
-      <div class="code-layout">
+      <div class="code-layout reveal">
         <div class="code-box">
           <div class="code-bar">
             <div class="ctabs" role="tablist">
               <button type="button" class="ctab on" data-lang="curl">curl</button>
-              <button type="button" class="ctab" data-lang="claude">Claude Code Hook</button>
-              <button type="button" class="ctab" data-lang="webhook">工单 / 钉盘转发</button>
-              <button type="button" class="ctab" data-lang="python">Python（标准库）</button>
-              <button type="button" class="ctab" data-lang="ci">Shell / CI 部署</button>
+              <button type="button" class="ctab" data-lang="claude">Claude Code</button>
+              <button type="button" class="ctab" data-lang="webhook">工单 / 钉盘</button>
+              <button type="button" class="ctab" data-lang="python">Python</button>
+              <button type="button" class="ctab" data-lang="ci">CI 部署</button>
             </div>
             <div class="cactions">
-              <button type="button" class="cbtn mono" id="toggle-origin" title="在当前站点与公益演示站（botcall.me）间切换">https://botcall.me</button>
-              <button type="button" class="cbtn" id="copy-code">复制代码</button>
+              <button type="button" class="cbtn mono" id="toggle-origin" title="切换当前域名 / botcall.me">https://botcall.me</button>
+              <button type="button" class="cbtn" id="copy-code">复制</button>
             </div>
           </div>
           <pre class="code-body mono" id="code-content"></pre>
         </div>
 
-        <div class="err-panel">
-          <h3>Agent 看了也能修的错误结构</h3>
-          <p>所有错误都返回统一的 JSON 结构：不仅给机器可读的 <code>code</code>，还带上 <code>fix</code> 字段直接说明排查路径，AI Agent 遇到异常时能直接向你精准汇报。</p>
-          <pre class="err-json mono">{
-  "error": {
-    "code": "IP_NOT_TRUSTED",
-    "message": "企业可信 IP 未包含当前出口 IP",
-    "detail": { "errcode": 60020 },
-    "fix": "企业微信管理后台 → 应用管理 → 企业可信 IP → 添加平台服务器公网 IP"
-  }
-}</pre>
-          <a class="btn pri sm" href="/console?mode=register" style="align-self:flex-start">去控制台拿自己的 Key →</a>
+        <div class="resp-panel spot-card">
+          <div class="resp-bar">
+            <div class="rtabs" id="resp-tabs">
+              <button type="button" class="rtab on ok" data-resp="ok">202 成功</button>
+              <button type="button" class="rtab err" data-resp="err">400 错误 (含 fix)</button>
+            </div>
+            <span class="btag mono" id="resp-status">JSON</span>
+          </div>
+          <pre class="resp-json mono" id="resp-json"></pre>
+          <a class="btn pri sm" href="/console?mode=register" style="align-self:flex-start">去控制台拿 Key <span class="arr">→</span></a>
         </div>
       </div>
     </div>
   </section>
 
-  <section style="padding-top:16px;padding-bottom:56px">
+  <section style="padding-top:20px;padding-bottom:52px">
     <div class="wrap">
-      <div class="cta-band">
+      <div class="cta-band reveal" id="cta-band">
         <div>
-          <h2>免费开源，自托管或在线体验随你选择</h2>
-          <p>用 Docker Compose 在自己的服务器 1 分钟独立部署（密钥完全留在本地），或直接在控制台体验公益演示站。</p>
+          <h2>开源自托管，或直接体验</h2>
+          <p>Docker 一键部署，或使用公益站 botcall.me</p>
         </div>
         <div class="cta-btns">
-          <a class="btn white lg" href="/console?mode=register">立即进入控制台</a>
-          <a class="btn dark-ghost lg" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>GitHub 开源仓库 ↗</a>
+          <a class="btn white lg" href="/console?mode=register">立即进入控制台 <span class="arr">→</span></a>
+          <a class="btn dark-ghost lg" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.11.79-.25.79-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            GitHub ↗
+          </a>
         </div>
       </div>
     </div>
@@ -1224,12 +1708,11 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
 
 <footer>
   <div class="wrap foot">
-    <span><strong>WeCom Notify</strong> · MIT Open Source — <a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer" class="mono" style="text-decoration:underline">xuliang2024/wechat-notify-agent</a>（公益体验站 <a href="https://botcall.me" class="mono" style="text-decoration:underline">botcall.me</a>）</span>
-    <div style="display:flex;gap:18px;flex-wrap:wrap">
-      <a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">GitHub 开源仓库 ↗</a>
-      <a href="/console">控制台首页</a>
-      <a href="/console?mode=register">注册账号</a>
-      <a href="/healthz">服务健康检查</a>
+    <span><strong>WeCom Notify</strong> · MIT Open Source · <a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer" class="mono" style="text-decoration:underline">xuliang2024/wechat-notify-agent</a></span>
+    <div class="foot-links">
+      <a href="/console">控制台</a>
+      <a href="/console?mode=register">注册</a>
+      <a href="/healthz">健康检查</a>
     </div>
   </div>
 </footer>
@@ -1242,41 +1725,117 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
   var activeLang = 'curl';
   var activeDemo = 'agent';
   var useDemoOrigin = false;
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function baseUrl() {
     if (useDemoOrigin) return DEMO_ORIGIN;
     return location.origin || DEMO_ORIGIN;
   }
 
+  /* ===== Scroll Progress, Sticky Nav & Scroll Spy ===== */
+  (function initScrollChrome() {
+    var bar = document.getElementById('scroll-progress');
+    var navWrap = document.getElementById('nav-wrap');
+    var links = Array.prototype.slice.call(document.querySelectorAll('#nav-links a'));
+    var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+
+    function onScroll() {
+      var y = window.scrollY || window.pageYOffset || 0;
+      var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      if (bar) bar.style.width = Math.min(100, (y / max) * 100).toFixed(2) + '%';
+      if (navWrap) navWrap.classList.toggle('scrolled', y > 24);
+
+      var cur = '';
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i].getBoundingClientRect().top <= 160) cur = '#' + sections[i].id;
+      }
+      links.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === cur); });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  })();
+
+  /* ===== Scroll Reveal & Spotlight Hover ===== */
+  (function initMotionPolish() {
+    var reveals = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window && !reducedMotion) {
+      var ro = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            ro.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.02, rootMargin: '0px 0px -16px 0px' });
+      reveals.forEach(function (el) { ro.observe(el); });
+    } else {
+      reveals.forEach(function (el) { el.classList.add('in'); });
+    }
+
+    document.querySelectorAll('.spot-card, #cta-band').forEach(function (card) {
+      card.addEventListener('mousemove', function (e) {
+        var r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      }, { passive: true });
+    });
+  })();
+
+  /* ===== Hero Title Rotating Word ===== */
+  (function initHeroRotator() {
+    var el = document.getElementById('hero-rotator');
+    if (!el || reducedMotion) return;
+    var words = ['Agent 结果', '工单催办', '钉盘变动', 'CI 上线'];
+    var idx = 0;
+    setInterval(function () {
+      if (document.hidden) return;
+      el.classList.add('out');
+      setTimeout(function () {
+        idx = (idx + 1) % words.length;
+        el.classList.remove('out');
+        el.classList.add('enter');
+        el.textContent = words[idx];
+        void el.offsetWidth;
+        el.classList.remove('enter');
+      }, 320);
+    }, 3000);
+  })();
+
+  /* ===== Hero Live Pipeline Card ===== */
+  var pipeTimers = [];
   function buildDemos(base) {
     return {
       agent: {
         app: '个人微信 · Agent 结果通知',
-        msgid: 'msgid: msg_8f2a9c',
+        msgid: 'msg_8f2a9c',
+        ms: '142ms',
         to: '接收人：alice',
         idem: 'Idempotency-Key: task-done-01',
-        req: '<span class="hl-c"># Claude Code / Agent 任务收尾推送</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -H <span class="hl-s">"Authorization: Bearer $WECOM_NOTIFY_KEY"</span> \\\n  -H <span class="hl-s">"Idempotency-Key: task-done-01"</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"重构与 75 项测试全部通过，可以切流量了"}\'</span>',
+        req: '<span class="hl-c"># Claude Code / Agent 任务收尾</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -H <span class="hl-s">"Authorization: Bearer $WECOM_NOTIFY_KEY"</span> \\\n  -H <span class="hl-s">"Idempotency-Key: task-done-01"</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"重构与 75 项测试全部通过，可以切流量了"}\'</span>',
         msg: '重构与 75 项测试全部通过，可以切流量了'
       },
       ticket: {
         app: '个人微信 · 工单系统通知',
-        msgid: 'msgid: msg_41b92e',
+        msgid: 'msg_41b92e',
+        ms: '118ms',
         to: '接收人：alice',
         idem: 'Idempotency-Key: ticket-4821-reply',
-        req: '<span class="hl-c"># 工单分派、催办或客户回复直达个人微信</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -H <span class="hl-s">"Authorization: Bearer $WECOM_NOTIFY_KEY"</span> \\\n  -H <span class="hl-s">"Idempotency-Key: ticket-4821-reply"</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"[工单 #4821] 客户补充了报错截图，请在 30 分钟内跟进处理"}\'</span>',
+        req: '<span class="hl-c"># 工单催办 / 客户回复直达微信</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -H <span class="hl-s">"Authorization: Bearer $WECOM_NOTIFY_KEY"</span> \\\n  -H <span class="hl-s">"Idempotency-Key: ticket-4821-reply"</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"[工单 #4821] 客户补充了报错截图，请在 30 分钟内跟进处理"}\'</span>',
         msg: '[工单 #4821] 客户补充了报错截图，请在 30 分钟内跟进处理'
       },
       drive: {
         app: '个人微信 · 钉盘与数据通知',
-        msgid: 'msgid: msg_9e03fa',
+        msgid: 'msg_9e03fa',
+        ms: '164ms',
         to: '接收人：alice, carol',
         idem: 'Idempotency-Key: drive-sync-1130',
-        req: '<span class="hl-c"># 钉盘文件上传/更新、业务日报汇总直达个人微信</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -H <span class="hl-s">"Authorization: Bearer $WECOM_NOTIFY_KEY"</span> \\\n  -H <span class="hl-s">"Idempotency-Key: drive-sync-1130"</span> \\\n  -d <span class="hl-s">\'{"to":["alice","carol"],"content":"[钉盘变动] /财务对账/2026-11结算明细.xlsx 已更新，本月汇总新增 18 条记录"}\'</span>',
+        req: '<span class="hl-c"># 钉盘变动 / 报表汇总直达微信</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -H <span class="hl-s">"Authorization: Bearer $WECOM_NOTIFY_KEY"</span> \\\n  -H <span class="hl-s">"Idempotency-Key: drive-sync-1130"</span> \\\n  -d <span class="hl-s">\'{"to":["alice","carol"],"content":"[钉盘变动] /财务对账/2026-11结算明细.xlsx 已更新，本月汇总新增 18 条记录"}\'</span>',
         msg: '[钉盘变动] /财务对账/2026-11结算明细.xlsx 已更新，本月汇总新增 18 条记录'
       },
       ci: {
         app: '个人微信 · 告警服务通知',
-        msgid: 'msgid: msg_c41d0e',
+        msgid: 'msg_c41d0e',
+        ms: '210ms',
         to: '接收人：alice, bob',
         idem: 'Idempotency-Key: deploy-20261130-01',
         req: '<span class="hl-c"># 同步等待终态（"async": false）</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -H <span class="hl-s">"Authorization: Bearer $WECOM_NOTIFY_KEY"</span> \\\n  -H <span class="hl-s">"Idempotency-Key: deploy-20261130-01"</span> \\\n  -d <span class="hl-s">\'{"to":["alice","bob"],"content":"order-service: 已部署到 prod","async":false}\'</span>',
@@ -1285,81 +1844,57 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
     };
   }
 
-  function buildCode(lang) {
-    var base = baseUrl();
-    if (lang === 'curl') {
-      return [
-        'curl -X POST ' + base + '/v1/messages \\',
-        '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
-        '  -H "Idempotency-Key: deploy-$(date +%s)" \\',
-        '  -H "Content-Type: application/json" \\',
-        '  -d \'{',
-        '    "to": ["alice"],',
-        '    "content": "order-service: 已部署到 prod"',
-        '  }\'',
-        '',
-        '# 响应：202 Accepted → {"id": "...", "status": "queued"}',
-        '# 若传 "async": false，会等待最多 10s 返回 sent / partial / failed'
-      ].join('\n');
-    }
-    if (lang === 'claude') {
-      return [
-        '# 在 ~/.claude/settings.json 的 Stop / Notification Hook 中执行：',
-        '#!/usr/bin/env bash',
-        'set -euo pipefail',
-        'curl -fsS -X POST "' + base + '/v1/messages" \\',
-        '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
-        '  -H "Idempotency-Key: claude-${CLAUDE_SESSION_ID:-$(date +%s)}" \\',
-        '  -H "Content-Type: application/json" \\',
-        '  -d \'{"to":["alice"],"content":"Claude Code 当前任务已执行完毕，请回到终端查看。"}\''
-      ].join('\n');
-    }
-    if (lang === 'webhook') {
-      return [
-        '# 工单回调 / 钉盘文件事件触发后，直接推到个人微信',
-        'curl -fsS -X POST "' + base + '/v1/messages" \\',
-        '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
-        '  -H "Idempotency-Key: event-${EVENT_ID}" \\',
-        '  -H "Content-Type: application/json" \\',
-        '  -d \'{',
-        '    "to": ["alice"],',
-        '    "content": "[钉盘同步] 《合同终稿-2026.pdf》已归档；关联工单 #4821 已关闭"',
-        '  }\''
-      ].join('\n');
-    }
-    if (lang === 'python') {
-      return [
-        'import json, os, urllib.request',
-        '',
-        'req = urllib.request.Request(',
-        '    "' + base + '/v1/messages",',
-        '    data=json.dumps({',
-        '        "to": ["alice"],',
-        '        "content": "训练任务 #42 已完成，验证集准确率 96.4%"',
-        '    }, ensure_ascii=False).encode(),',
-        '    headers={',
-        '        "Authorization": f"Bearer {os.environ[\'WECOM_NOTIFY_KEY\']}",',
-        '        "Idempotency-Key": "train-job-42",',
-        '        "Content-Type": "application/json",',
-        '    },',
-        ')',
-        'with urllib.request.urlopen(req, timeout=10) as resp:',
-        '    print(resp.status, resp.read().decode())'
-      ].join('\n');
-    }
-    return [
-      '# 部署 / 构建收尾脚本（支持同一幂等键安全重试）',
-      'NOTIFY_IDEM="ci-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}"',
-      '',
-      'curl -fsS -X POST "' + base + '/v1/messages" \\',
-      '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
-      '  -H "Idempotency-Key: $NOTIFY_IDEM" \\',
-      '  -H "Content-Type: application/json" \\',
-      '  -d "{\\"to\\":[\\"@all\\"],\\"content\\":\\"构建完成：${APP_NAME:-service} 已上线\\"}"'
-    ].join('\n');
+  function updateDemoSlider() {
+    var activeBtn = document.querySelector('#demo-tabs .dtab.on');
+    var slider = document.getElementById('demo-slider');
+    if (!activeBtn || !slider) return;
+    slider.style.width = activeBtn.offsetWidth + 'px';
+    slider.style.transform = 'translateX(' + (activeBtn.offsetLeft - 3) + 'px)';
   }
 
-  function renderDemo(key) {
+  function animateHeroPipeline(msLabel) {
+    pipeTimers.forEach(clearTimeout);
+    pipeTimers = [];
+    var term = document.getElementById('demo-term');
+    var wxCard = document.getElementById('demo-wx-card');
+    var n1 = document.getElementById('pn-1');
+    var n2 = document.getElementById('pn-2');
+    var n3 = document.getElementById('pn-3');
+    var r1 = document.getElementById('pr-1');
+    var r2 = document.getElementById('pr-2');
+    var msEl = document.getElementById('pn-ms');
+    if (msEl) msEl.textContent = msLabel || '142ms';
+
+    if (reducedMotion) {
+      [n1, n2].forEach(function (el) { el.classList.remove('lit'); });
+      n3.classList.add('done');
+      return;
+    }
+
+    term.classList.remove('scan');
+    wxCard.classList.remove('pop');
+    [n1, n2, n3].forEach(function (el) { el.classList.remove('lit', 'done'); });
+    [r1, r2].forEach(function (el) { el.classList.remove('flow'); });
+    void term.offsetWidth;
+
+    term.classList.add('scan');
+    n1.classList.add('lit');
+    r1.classList.add('flow');
+
+    pipeTimers.push(setTimeout(function () {
+      n1.classList.remove('lit');
+      n2.classList.add('lit');
+      r2.classList.add('flow');
+    }, 240));
+
+    pipeTimers.push(setTimeout(function () {
+      n2.classList.remove('lit');
+      n3.classList.add('done');
+      wxCard.classList.add('pop');
+    }, 500));
+  }
+
+  function renderDemo(key, triggerAnim) {
     activeDemo = key || activeDemo;
     var demos = buildDemos(baseUrl());
     var d = demos[activeDemo] || demos.agent;
@@ -1369,184 +1904,136 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
     document.getElementById('demo-msg').textContent = d.msg;
     document.getElementById('demo-to').textContent = d.to;
     document.getElementById('demo-idem').textContent = d.idem;
+    updateDemoSlider();
+    if (triggerAnim !== false) animateHeroPipeline(d.ms);
   }
 
-  function renderCode() {
-    document.getElementById('code-content').textContent = buildCode(activeLang);
-    var toggleBtn = document.getElementById('toggle-origin');
-    toggleBtn.textContent = baseUrl();
-  }
-
-  document.querySelectorAll('.dtab').forEach(function (btn) {
+  document.querySelectorAll('#demo-tabs .dtab').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      document.querySelectorAll('.dtab').forEach(function (b) { b.classList.remove('on'); });
+      document.querySelectorAll('#demo-tabs .dtab').forEach(function (b) { b.classList.remove('on'); });
       btn.classList.add('on');
-      renderDemo(btn.dataset.demo);
+      renderDemo(btn.dataset.demo, true);
     });
   });
 
-  document.querySelectorAll('.ctab').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      document.querySelectorAll('.ctab').forEach(function (b) { b.classList.remove('on'); });
-      btn.classList.add('on');
-      activeLang = btn.dataset.lang;
-      renderCode();
+  document.getElementById('demo-resend').addEventListener('click', function () {
+    renderDemo(activeDemo, true);
+  });
+
+  window.addEventListener('resize', updateDemoSlider);
+  renderDemo('agent', false);
+  setTimeout(function () { animateHeroPipeline('142ms'); }, 350);
+
+  /* ===== Hero Quick Try Button ===== */
+  var heroTry = document.getElementById('hero-try-btn');
+  if (heroTry) {
+    heroTry.addEventListener('click', function () {
+      setTimeout(function () {
+        var inp = document.getElementById('fire-input');
+        if (inp) inp.focus({ preventScroll: true });
+      }, 480);
     });
-  });
+  }
 
-  document.getElementById('toggle-origin').addEventListener('click', function () {
-    useDemoOrigin = !useDemoOrigin;
-    renderDemo();
-    renderCode();
-    if (window.__wxRefreshOrigin) window.__wxRefreshOrigin();
-  });
-
-  document.getElementById('copy-code').addEventListener('click', function () {
-    var btn = this;
-    var text = document.getElementById('code-content').textContent;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).catch(function () {});
-    }
-    btn.textContent = '已复制 ✓';
-    setTimeout(function () { btn.textContent = '复制代码'; }, 1800);
-  });
-
-  renderDemo('agent');
-  renderCode();
-
-  /* ===== WeChat Video-Like Preview Timeline Engine ===== */
-  (function initWeChatVideoPreview() {
+  /* ===== WeChat Live Stage + Interactive Custom Fire + 3D Tilt ===== */
+  (function initWeChatStage() {
     var SCENES = [
       {
-        start: 0, end: 4400,
-        view: 'list',
-        label: 'Agent 结果',
-        chip: 'agent',
-        msgid: 'msg_8f2a9c',
-        time: '18:42',
-        bannerAt: 1100,
-        bannerEnd: 3350,
-        tapAt: 3550,
-        msgIndex: 0,
+        start: 0, end: 4400, view: 'list', chip: 'agent', msgid: 'msg_8f2a9c', time: '18:42',
+        bannerAt: 1050, bannerEnd: 3300, tapAt: 3550,
         bannerTxt: '重构与 75 项测试全部通过，可以切流量了',
         msgText: '重构与 75 项测试全部通过，可以切流量了。\n构建耗时 3m18s，无新增警告。',
         cmd: function (base) {
-          return '<span class="hl-c"># 场景 01：AI Agent 任务结束触发推送</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"重构与 75 项测试全部通过，可以切流量了"}\'</span>';
+          return '<span class="hl-c"># 01 Agent 任务结束</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"重构与 75 项测试全部通过，可以切流量了"}\'</span>';
         },
-        deliveredText: 'Worker 投递成功 · 180ms → 微信横幅弹出'
+        deliveredText: '180ms · 微信横幅弹出'
       },
       {
-        start: 4400, end: 8400,
-        view: 'chat',
-        label: 'Agent 结果',
-        chip: 'agent',
-        msgid: 'msg_8f2a9c',
-        time: '18:42',
-        bannerAt: -1,
-        bannerEnd: -1,
-        msgIndex: 0,
-        cmd: function (base) {
-          return '<span class="hl-c"># 场景 02：用户点开微信通知，直达完整执行回执</span>\n<span class="hl-k">HTTP/1.1 202 Accepted</span>\n<span class="hl-s">{"id":"msg_8f2a9c","status":"sent","delivered_to":["alice"]}</span>';
+        start: 4400, end: 8400, view: 'chat', chip: 'agent', msgid: 'msg_8f2a9c', time: '18:42',
+        bannerAt: -1, bannerEnd: -1,
+        cmd: function () {
+          return '<span class="hl-c"># 02 点开会话查看完整回执</span>\n<span class="hl-k">HTTP/1.1 202 Accepted</span>\n<span class="hl-s">{"id":"msg_8f2a9c","status":"sent","delivered_to":["alice"]}</span>';
         },
-        deliveredText: '状态：sent · Idempotency-Key 已落库防重'
+        deliveredText: 'status: sent · 已防重'
       },
       {
-        start: 8400, end: 12500,
-        view: 'chat',
-        label: '工单通知',
-        chip: 'ticket',
-        msgid: 'msg_41b92e',
-        time: '18:43',
-        bannerAt: 9300,
-        bannerEnd: 11700,
-        msgIndex: 1,
+        start: 8400, end: 12500, view: 'chat', chip: 'ticket', msgid: 'msg_41b92e', time: '18:43',
+        bannerAt: 9200, bannerEnd: 11600,
         bannerTxt: '[工单 #4821] 客户补充了报错截图，请在 30 分钟内跟进处理',
         msgText: '[工单 #4821] 客户补充了报错截图，请在 30 分钟内跟进处理。',
         cmd: function (base) {
-          return '<span class="hl-c"># 场景 03：工单系统 Webhook 转发至个人微信</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"[工单 #4821] 客户补充了报错截图..."}\'</span>';
+          return '<span class="hl-c"># 03 工单回调推送</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"[工单 #4821] 客户补充了报错截图..."}\'</span>';
         },
-        deliveredText: 'Worker 投递成功 · 142ms → 会话实时弹入'
+        deliveredText: '142ms · 实时弹入'
       },
       {
-        start: 12500, end: 16600,
-        view: 'chat',
-        label: '钉盘变动',
-        chip: 'drive',
-        msgid: 'msg_9e03fa',
-        time: '18:44',
-        bannerAt: 13400,
-        bannerEnd: 15800,
-        msgIndex: 2,
+        start: 12500, end: 16600, view: 'chat', chip: 'drive', msgid: 'msg_9e03fa', time: '18:44',
+        bannerAt: 13300, bannerEnd: 15700,
         bannerTxt: '[钉盘变动] /财务对账/2026-11结算明细.xlsx 已更新（+18 条）',
         msgText: '[钉盘变动] /财务对账/2026-11结算明细.xlsx 已更新，本月汇总新增 18 条记录。',
         cmd: function (base) {
-          return '<span class="hl-c"># 场景 04：钉盘文件变动与数据同步通知</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice","carol"],"content":"[钉盘变动] 结算明细已更新"}\'</span>';
+          return '<span class="hl-c"># 04 钉盘文件更新</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice","carol"],"content":"[钉盘变动] 结算明细已更新"}\'</span>';
         },
-        deliveredText: 'Worker 投递成功 · 2 位成员全部送达'
+        deliveredText: '2 位成员全部送达'
       },
       {
-        start: 16600, end: 21000,
-        view: 'chat',
-        label: 'CI 部署',
-        chip: 'ci',
-        msgid: 'msg_c41d0e',
-        time: '18:45',
-        bannerAt: 17500,
-        bannerEnd: 20000,
-        msgIndex: 3,
+        start: 16600, end: 21000, view: 'chat', chip: 'ci', msgid: 'msg_c41d0e', time: '18:45',
+        bannerAt: 17400, bannerEnd: 19900,
         bannerTxt: 'order-service v2.14.0 已成功部署到 prod，健康检查 4/4 通过',
         msgText: 'order-service v2.14.0 已成功部署到 prod，健康检查 4/4 通过。',
         cmd: function (base) {
-          return '<span class="hl-c"># 场景 05：CI 流水线同步等待终态（async: false）</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice","bob"],"content":"order-service 已部署到 prod","async":false}\'</span>';
+          return '<span class="hl-c"># 05 CI 同步等待终态</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -d <span class="hl-s">\'{"to":["alice","bob"],"content":"order-service 已部署到 prod","async":false}\'</span>';
         },
-        deliveredText: '同步返回 200 OK · status: sent (210ms)'
+        deliveredText: '200 OK · sent (210ms)'
       }
     ];
 
     var SCRIPT_MSGS = [
-      { revealAt: 1100, chip: 'agent', label: 'Agent 任务结果', msgid: 'msg_8f2a9c', time: '18:42', text: SCENES[0].msgText },
-      { revealAt: 9300, chip: 'ticket', label: '工单催办', msgid: 'msg_41b92e', time: '18:43', text: SCENES[2].msgText },
-      { revealAt: 13400, chip: 'drive', label: '钉盘与数据', msgid: 'msg_9e03fa', time: '18:44', text: SCENES[3].msgText },
-      { revealAt: 17500, chip: 'ci', label: 'CI 部署上线', msgid: 'msg_c41d0e', time: '18:45', text: SCENES[4].msgText }
+      { revealAt: 1050, chip: 'agent', label: 'Agent 结果', msgid: 'msg_8f2a9c', time: '18:42', text: SCENES[0].msgText },
+      { revealAt: 9200, chip: 'ticket', label: '工单催办', msgid: 'msg_41b92e', time: '18:43', text: SCENES[2].msgText },
+      { revealAt: 13300, chip: 'drive', label: '钉盘变动', msgid: 'msg_9e03fa', time: '18:44', text: SCENES[3].msgText },
+      { revealAt: 17400, chip: 'ci', label: 'CI 上线', msgid: 'msg_c41d0e', time: '18:45', text: SCENES[4].msgText }
     ];
 
     var SIM_SAMPLES = [
-      '夜跑数据清洗完成：共处理 128,400 行，异常 0 条，耗时 41s。',
-      '服务器监控恢复：api-node-02 CPU 已回落至 24%，响应正常。',
-      'Claude Code 已完成 PR #108 单测补充，全部 42 项通过。'
+      '夜跑数据清洗完成：128,400 行，0 异常，耗时 41s。',
+      '服务器监控恢复：api-node-02 CPU 已回落至 24%。',
+      'Claude Code 已完成 PR #108 单测，42/42 通过。'
     ];
 
     var TOTAL_MS = 21000;
-    var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var elapsedMs = reducedMotion ? 17500 : 0;
+    var elapsedMs = reducedMotion ? 17400 : 0;
     var playing = !reducedMotion;
     var inViewport = true;
     var lastFrame = 0;
     var simCount = 0;
     var customBannerUntil = 0;
     var customBannerText = '';
+    var islandTimer = null;
 
-    var stateCache = {
-      sceneIdx: -1,
-      view: '',
-      listArrived: null,
-      tapTriggered: false,
-      bannerKey: '',
-      msgCount: -1,
-      pipePhase: ''
-    };
+    var stateCache = { sceneIdx: -1, view: '', listArrived: null, tapTriggered: false, bannerKey: '', msgCount: -1, pipePhase: '' };
 
+    var elStage = document.getElementById('wx-stage');
+    var elFly = document.getElementById('fly-packet');
+    var elTerm = document.getElementById('wx-term');
+    var elStudio = document.getElementById('wx-studio');
+    var elTilt = document.getElementById('phone-tilt');
+    var elPhone = document.getElementById('phone-frame');
+    var elRipple = document.getElementById('phone-ripple');
+    var elIsland = document.getElementById('ios-island');
     var elLiveDot = document.getElementById('wx-live-dot');
     var elStatusText = document.getElementById('wx-status-text');
     var elTimecode = document.getElementById('wx-timecode');
     var elBtnPlay = document.getElementById('wx-btn-play');
     var elBtnReplay = document.getElementById('wx-btn-replay');
     var elBtnSim = document.getElementById('wx-btn-sim');
+    var elFireInput = document.getElementById('fire-input');
     var elSeek = document.getElementById('wx-seek');
     var elSeekFill = document.getElementById('wx-seek-fill');
     var elTermBadge = document.getElementById('wx-term-badge');
     var elTermCmd = document.getElementById('wx-term-cmd');
     var elPipeState = document.getElementById('wx-pipe-state');
+    var elScenesWrap = document.getElementById('wx-scenes');
     var elScenes = Array.prototype.slice.call(document.querySelectorAll('#wx-scenes .wx-scene'));
     var elClock = document.getElementById('wx-phone-clock');
     var elBanner = document.getElementById('wx-banner');
@@ -1570,11 +2057,44 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
     }
 
     function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/\n/g, '<br>');
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+    }
+
+    function triggerPhoneFeedback() {
+      if (reducedMotion) return;
+      elPhone.classList.remove('buzz');
+      elRipple.classList.remove('pulse');
+      void elPhone.offsetWidth;
+      elPhone.classList.add('buzz');
+      elRipple.classList.add('pulse');
+      elIsland.classList.add('notify');
+      clearTimeout(islandTimer);
+      islandTimer = setTimeout(function () { elIsland.classList.remove('notify'); }, 2200);
+    }
+
+    function launchFlyPacket(onArrive) {
+      if (reducedMotion || !elStage || !elFly || !elTerm || !elPhone) {
+        if (onArrive) onArrive();
+        return;
+      }
+      var sr = elStage.getBoundingClientRect();
+      var fromRect = elFireInput.getBoundingClientRect();
+      var toRect = elPhone.getBoundingClientRect();
+      var sx = fromRect.right - sr.left - 18;
+      var sy = fromRect.top - sr.top + fromRect.height / 2;
+      var ex = toRect.left - sr.left + toRect.width / 2;
+      var ey = toRect.top - sr.top + 86;
+
+      if (elFly.animate) {
+        var anim = elFly.animate([
+          { transform: 'translate(' + sx + 'px,' + sy + 'px) scale(.5)', opacity: 0 },
+          { transform: 'translate(' + ((sx + ex) / 2) + 'px,' + (Math.min(sy, ey) - 36) + 'px) scale(1.25)', opacity: 1, offset: 0.5 },
+          { transform: 'translate(' + ex + 'px,' + ey + 'px) scale(.3)', opacity: 0 }
+        ], { duration: 420, easing: 'cubic-bezier(.22,.9,.3,1)' });
+        anim.onfinish = function () { if (onArrive) onArrive(); };
+      } else {
+        if (onArrive) onArrive();
+      }
     }
 
     function makeMsgEl(item) {
@@ -1601,7 +2121,7 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
 
     function updatePlayChrome() {
       elBtnPlay.textContent = playing ? '⏸ 暂停' : '▶ 播放';
-      elStatusText.textContent = playing ? '自动演示中' : '已暂停';
+      elStatusText.textContent = playing ? '演示中' : '已暂停';
       elLiveDot.classList.toggle('paused', !playing);
     }
 
@@ -1609,8 +2129,7 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
       if (!forceReset && stateCache.msgCount === targetCount) return;
       var existing = elChatScroll.querySelectorAll('.wx-msg-item[data-script="1"]');
       if (forceReset || existing.length > targetCount) {
-        var all = elChatScroll.querySelectorAll('.wx-msg-item');
-        all.forEach(function (n) { n.remove(); });
+        elChatScroll.querySelectorAll('.wx-msg-item').forEach(function (n) { n.remove(); });
         for (var i = 0; i < targetCount; i++) {
           var node = makeMsgEl(SCRIPT_MSGS[i]);
           node.setAttribute('data-script', '1');
@@ -1636,21 +2155,14 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
       var sIdx = getSceneIndex(t);
       var sc = SCENES[sIdx];
 
-      // Update per-scene progress bars
       for (var i = 0; i < elScenes.length; i++) {
         var bar = elScenes[i].querySelector('.wx-scene-bar');
         var item = SCENES[i];
-        if (i < sIdx) {
-          bar.style.width = '100%';
-        } else if (i === sIdx) {
-          var sp = ((t - item.start) / (item.end - item.start)) * 100;
-          bar.style.width = Math.min(100, Math.max(0, sp)).toFixed(1) + '%';
-        } else {
-          bar.style.width = '0%';
-        }
+        if (i < sIdx) bar.style.width = '100%';
+        else if (i === sIdx) bar.style.width = Math.min(100, Math.max(0, ((t - item.start) / (item.end - item.start)) * 100)).toFixed(1) + '%';
+        else bar.style.width = '0%';
       }
 
-      // Scene-level updates
       if (forceAll || stateCache.sceneIdx !== sIdx) {
         stateCache.sceneIdx = sIdx;
         elScenes.forEach(function (btn, idx) {
@@ -1658,11 +2170,14 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
           btn.classList.toggle('on', on);
           btn.setAttribute('aria-selected', on ? 'true' : 'false');
         });
+        if (elScenesWrap && elScenesWrap.scrollWidth > elScenesWrap.clientWidth + 4 && elScenes[sIdx]) {
+          var activeCard = elScenes[sIdx];
+          elScenesWrap.scrollTo({ left: Math.max(0, activeCard.offsetLeft - (elScenesWrap.clientWidth - activeCard.offsetWidth) / 2), behavior: reducedMotion ? 'auto' : 'smooth' });
+        }
         elTermCmd.innerHTML = sc.cmd(baseUrl());
         elClock.textContent = sc.time;
       }
 
-      // Terminal delivery phase inside each scene (frame-synced with bannerAt)
       var offset = t - sc.start;
       var doneOffset = sc.bannerAt >= 0 ? (sc.bannerAt - sc.start) : 0;
       var queueOffset = Math.round(doneOffset * 0.45);
@@ -1672,11 +2187,11 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
         if (phaseKey.indexOf(':send') > -1) {
           elTermBadge.textContent = 'POST /v1/messages';
           elTermBadge.classList.remove('ok');
-          elPipeState.textContent = '请求发送中...';
+          elPipeState.textContent = '发送中...';
         } else if (phaseKey.indexOf(':queue') > -1) {
           elTermBadge.textContent = '202 queued';
           elTermBadge.classList.remove('ok');
-          elPipeState.textContent = 'Worker 领取 · 复用 token';
+          elPipeState.textContent = 'Worker · token';
         } else {
           elTermBadge.textContent = '● sent';
           elTermBadge.classList.add('ok');
@@ -1684,14 +2199,12 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
         }
       }
 
-      // View transition: list <-> chat
       if (forceAll || stateCache.view !== sc.view) {
         stateCache.view = sc.view;
         elViewport.classList.toggle('in-chat', sc.view === 'chat');
       }
 
-      // List state (unread badge & highlight)
-      var listArrived = t >= 1100;
+      var listArrived = t >= 1050;
       var unreadOn = listArrived && sc.view === 'list';
       var listKey = String(listArrived) + ':' + String(unreadOn);
       if (forceAll || stateCache.listArrived !== listKey) {
@@ -1701,12 +2214,9 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
         elTabBadge.classList.toggle('on', unreadOn);
         elHeroRow.classList.toggle('flash', unreadOn);
         elHeroTime.textContent = listArrived ? '刚刚' : '18:36';
-        elHeroPreview.textContent = listArrived
-          ? '[Agent 结果] 重构与 75 项测试全部通过，可以切流量了'
-          : '通道校验通过，等待新任务通知...';
+        elHeroPreview.textContent = listArrived ? '[Agent 结果] 重构与 75 项测试全部通过' : '通道已就绪，等待消息...';
       }
 
-      // Simulated finger tap ripple right before entering chat
       var shouldTap = sIdx === 0 && t >= sc.tapAt && t < sc.end - 120;
       if (shouldTap && !stateCache.tapTriggered) {
         stateCache.tapTriggered = true;
@@ -1718,14 +2228,12 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
         elTapDot.classList.remove('active');
       }
 
-      // Chat message bubbles up to current timestamp
       var count = 0;
       for (var m = 0; m < SCRIPT_MSGS.length; m++) {
         if (t >= SCRIPT_MSGS[m].revealAt) count++;
       }
       syncChatMessages(count, !!forceAll);
 
-      // Notification banner
       var nowWall = performance.now();
       var bannerShow = false;
       var bannerText = '';
@@ -1738,10 +2246,12 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
       }
       var bKey = bannerShow ? ('1:' + bannerText) : '0';
       if (forceAll || stateCache.bannerKey !== bKey) {
+        var wasHidden = stateCache.bannerKey === '0' || stateCache.bannerKey === '';
         stateCache.bannerKey = bKey;
         if (bannerShow) {
           elBannerTxt.textContent = bannerText;
           elBanner.classList.add('show');
+          if (!forceAll && wasHidden) triggerPhoneFeedback();
         } else {
           elBanner.classList.remove('show');
         }
@@ -1772,104 +2282,373 @@ footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
       requestAnimationFrame(tick);
     }
 
-    elBtnPlay.addEventListener('click', function () {
-      playing = !playing;
-      updatePlayChrome();
-    });
+    function fireCustomMessage(customText) {
+      var text = (customText || '').trim();
+      if (!text) {
+        text = SIM_SAMPLES[simCount % SIM_SAMPLES.length];
+      }
+      simCount++;
+      var d = new Date();
+      var nowStr = (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+      var msgId = 'msg_live' + (100 + simCount);
 
-    elBtnReplay.addEventListener('click', function () {
-      playing = true;
-      updatePlayChrome();
-      jumpTo(0, true);
+      elTermCmd.innerHTML =
+        '<span class="hl-c"># 实时发射测试</span>\n' +
+        'curl -X POST <span class="hl-s">' + baseUrl() + '/v1/messages</span> \\\n' +
+        '  -d <span class="hl-s">\'{"to":["alice"],"content":"' + escapeHtml(text) + '"}\'</span>';
+      elTermBadge.textContent = '202 queued';
+      elTermBadge.classList.remove('ok');
+      elPipeState.textContent = '投递中...';
+
+      launchFlyPacket(function () {
+        if (elapsedMs < SCENES[1].start) jumpTo(SCENES[1].start + 50, false);
+        var simEl = makeMsgEl({ chip: 'sim', label: '实时推送', msgid: msgId, time: nowStr, text: text });
+        elChatScroll.appendChild(simEl);
+        elChatScroll.scrollTop = elChatScroll.scrollHeight;
+
+        customBannerText = text;
+        customBannerUntil = performance.now() + 2600;
+        stateCache.bannerKey = '1:' + text;
+        elBannerTxt.textContent = text;
+        elBanner.classList.add('show');
+        elTermBadge.textContent = '● sent';
+        elTermBadge.classList.add('ok');
+        elPipeState.textContent = '已送达 · ' + msgId;
+        triggerPhoneFeedback();
+      });
+    }
+
+    elBtnPlay.addEventListener('click', function () { playing = !playing; updatePlayChrome(); });
+    elBtnReplay.addEventListener('click', function () { playing = true; updatePlayChrome(); jumpTo(0, true); });
+    elBtnSim.addEventListener('click', function () {
+      fireCustomMessage(elFireInput.value);
+      elFireInput.value = '';
+    });
+    elFireInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        fireCustomMessage(elFireInput.value);
+        elFireInput.value = '';
+      }
+    });
+    document.querySelectorAll('.fchip').forEach(function (chip) {
+      chip.addEventListener('click', function () { fireCustomMessage(chip.dataset.msg); });
     });
 
     elScenes.forEach(function (btn) {
       btn.addEventListener('click', function () {
         var idx = parseInt(btn.dataset.scene, 10) || 0;
-        var target = SCENES[idx].start + 10;
-        jumpTo(target, idx === 0);
+        jumpTo(SCENES[idx].start + 10, idx === 0);
       });
     });
 
     elSeek.addEventListener('click', function (e) {
-      var rect = elSeek.getBoundingClientRect();
-      var ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-      jumpTo(ratio * TOTAL_MS, true);
+      var r = elSeek.getBoundingClientRect();
+      jumpTo(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * TOTAL_MS, true);
     });
 
-    elSeek.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight') { e.preventDefault(); jumpTo((elapsedMs + 2000) % TOTAL_MS, true); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); jumpTo(Math.max(0, elapsedMs - 2000), true); }
-      if (e.key === ' ') { e.preventDefault(); playing = !playing; updatePlayChrome(); }
-    });
-
-    // Direct interactive controls inside the phone mockup
     function openChatInteractive() {
-      if (elapsedMs < SCENES[1].start) {
-        jumpTo(SCENES[1].start + 50, false);
-      }
+      if (elapsedMs < SCENES[1].start) jumpTo(SCENES[1].start + 50, false);
     }
     elHeroRow.addEventListener('click', openChatInteractive);
     elBanner.addEventListener('click', openChatInteractive);
-    elBtnBack.addEventListener('click', function () {
-      playing = false;
-      updatePlayChrome();
-      jumpTo(1600, false);
-    });
+    elBtnBack.addEventListener('click', function () { playing = false; updatePlayChrome(); jumpTo(1600, false); });
 
-    // Interactive "Simulate Sending One Right Now" button
-    elBtnSim.addEventListener('click', function () {
-      var sample = SIM_SAMPLES[simCount % SIM_SAMPLES.length];
-      simCount++;
-      var d = new Date();
-      var hh = (d.getHours() < 10 ? '0' : '') + d.getHours();
-      var mm = (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
-      var nowStr = hh + ':' + mm;
-      var msgId = 'msg_sim' + (100 + simCount);
-
-      if (elapsedMs < SCENES[1].start) {
-        jumpTo(SCENES[1].start + 50, false);
-      }
-
-      var simEl = makeMsgEl({
-        chip: 'sim',
-        label: '实时模拟通知',
-        msgid: msgId,
-        time: nowStr,
-        text: sample
+    // Subtle 3D Tilt on Desktop Hover
+    if (!reducedMotion && elStudio && elTilt) {
+      elStudio.addEventListener('mousemove', function (e) {
+        if (window.innerWidth < 900) return;
+        var r = elStudio.getBoundingClientRect();
+        var nx = ((e.clientX - r.left) / r.width) - 0.5;
+        var ny = ((e.clientY - r.top) / r.height) - 0.5;
+        elTilt.style.transform = 'rotateY(' + (nx * 10).toFixed(2) + 'deg) rotateX(' + (-ny * 8).toFixed(2) + 'deg)';
+      }, { passive: true });
+      elStudio.addEventListener('mouseleave', function () {
+        elTilt.style.transform = 'rotateY(0deg) rotateX(0deg)';
       });
-      elChatScroll.appendChild(simEl);
-      elChatScroll.scrollTop = elChatScroll.scrollHeight;
-
-      customBannerText = sample;
-      customBannerUntil = performance.now() + 2600;
-      stateCache.bannerKey = '1:' + sample;
-      elBannerTxt.textContent = sample;
-      elBanner.classList.add('show');
-
-      elTermCmd.innerHTML =
-        '<span class="hl-c"># 手动触发模拟请求（纯前端实景预览）</span>\n' +
-        'curl -X POST <span class="hl-s">' + baseUrl() + '/v1/messages</span> \\\n' +
-        '  -d <span class="hl-s">\'{"to":["alice"],"content":"' + escapeHtml(sample) + '"}\'</span>';
-      elTermBadge.textContent = '● sent';
-      elTermBadge.classList.add('ok');
-      elPipeState.textContent = '模拟消息已弹入微信 · ' + msgId;
-    });
+    }
 
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (entries) {
         inViewport = entries[0] ? entries[0].isIntersecting : true;
-      }, { threshold: 0.15 });
+      }, { threshold: 0.12 });
       io.observe(document.getElementById('preview'));
     }
 
-    window.__wxRefreshOrigin = function () {
-      renderAt(elapsedMs, true);
-    };
-
+    window.__wxRefreshOrigin = function () { renderAt(elapsedMs, true); };
     updatePlayChrome();
     renderAt(elapsedMs, true);
     requestAnimationFrame(tick);
+  })();
+
+  /* ===== Bento Interactive Micro-Widgets ===== */
+  (function initBentoWidgets() {
+    // 1. Comparison Duel
+    var DUEL = {
+      ilink: { name: '微信 iLink Bot', stat: '✕ 24h 窗口 · 约 10 条', width: '36%' },
+      serverchan: { name: 'Server酱 / 公众号', stat: '✕ 5 条/天 · 链路跳转长', width: '28%' },
+      script: { name: '自写脚本', stat: '✕ Token 互踢 · 无幂等', width: '44%' }
+    };
+    document.querySelectorAll('#duel-tabs .duel-tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#duel-tabs .duel-tab').forEach(function (b) { b.classList.remove('on'); });
+        btn.classList.add('on');
+        var d = DUEL[btn.dataset.vs];
+        document.getElementById('duel-opp-name').textContent = d.name;
+        document.getElementById('duel-opp-stat').textContent = d.stat;
+        document.getElementById('duel-opp-bar').style.width = d.width;
+      });
+    });
+
+    // 2. State Machine Auto Cycle + Replay
+    var stPills = Array.prototype.slice.call(document.querySelectorAll('#state-flow .st-pill'));
+    var stIdx = 0;
+    function setStateStep(i) {
+      stIdx = i % 3;
+      stPills.forEach(function (p, k) { p.classList.toggle('on', k === stIdx); });
+    }
+    if (!reducedMotion) {
+      setInterval(function () { if (!document.hidden) setStateStep(stIdx + 1); }, 1400);
+    } else {
+      setStateStep(2);
+    }
+    document.getElementById('st-replay').addEventListener('click', function () {
+      setStateStep(0);
+      setTimeout(function () { setStateStep(1); }, 320);
+      setTimeout(function () { setStateStep(2); }, 680);
+    });
+
+    // 3. Backoff Pulse Wave
+    var bbars = Array.prototype.slice.call(document.querySelectorAll('#backoff-bars .bbar'));
+    var bIdx = 0;
+    if (!reducedMotion) {
+      setInterval(function () {
+        if (document.hidden) return;
+        bIdx = (bIdx + 1) % bbars.length;
+        bbars.forEach(function (b, k) { b.classList.toggle('lit', k <= bIdx); });
+      }, 720);
+    }
+
+    // 4. Live AES-256 Cipher Scramble
+    var cipherBox = document.getElementById('cipher-box');
+    var cipherVal = document.getElementById('cipher-val');
+    var hex = '0123456789ABCDEF';
+    function randCipher() {
+      var out = [];
+      for (var g = 0; g < 4; g++) {
+        var s = '';
+        for (var i = 0; i < 4; i++) s += hex[Math.floor(Math.random() * 16)];
+        out.push(s);
+      }
+      return out.join(' • ');
+    }
+    function scrambleOnce() {
+      if (reducedMotion) return;
+      var steps = 6;
+      var iv = setInterval(function () {
+        cipherVal.textContent = randCipher();
+        if (--steps <= 0) clearInterval(iv);
+      }, 55);
+    }
+    cipherBox.addEventListener('mouseenter', scrambleOnce);
+    cipherBox.addEventListener('click', scrambleOnce);
+    if (!reducedMotion) setInterval(function () { if (!document.hidden) scrambleOnce(); }, 4600);
+
+    // 5. Rate Limit & TTL Interactive Bar
+    var rateFill = document.getElementById('rate-fill');
+    var rateVal = document.getElementById('rate-val');
+    document.querySelectorAll('#ttl-row .ttl-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#ttl-row .ttl-btn').forEach(function (b) { b.classList.remove('on'); });
+        btn.classList.add('on');
+        rateFill.style.width = btn.dataset.pct + '%';
+        rateVal.textContent = btn.dataset.txt;
+      });
+    });
+
+    // 6. Error Translator
+    var ERRS = {
+      '60020': {
+        raw: 'errcode: 60020\nIP_NOT_TRUSTED',
+        fix: 'fix: 企业微信后台 → 应用管理 → 企业可信 IP → 添加服务器公网 IP'
+      },
+      '40001': {
+        raw: 'errcode: 40001\nINVALID_SECRET',
+        fix: 'fix: Secret 错误或已重置 → 后台重新复制并点击通道「重新验证」'
+      },
+      '81013': {
+        raw: 'errcode: 81013\nINVALID_USER',
+        fix: 'fix: 接收人不在可见范围 → 应用管理 → 可见范围添加该成员'
+      }
+    };
+    var errRaw = document.getElementById('err-raw');
+    var errFix = document.getElementById('err-fix');
+    document.querySelectorAll('#err-tabs .etab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#err-tabs .etab').forEach(function (b) { b.classList.remove('on'); });
+        btn.classList.add('on');
+        var item = ERRS[btn.dataset.err];
+        errRaw.innerHTML = item.raw.replace('\n', '<br>');
+        errFix.textContent = item.fix;
+        errFix.classList.remove('flash');
+        void errFix.offsetWidth;
+        errFix.classList.add('flash');
+      });
+    });
+
+    // 7. 3-Step Auto Highlight Cycle
+    var scards = Array.prototype.slice.call(document.querySelectorAll('#steps-track .scard'));
+    var sCur = 0;
+    var stepHover = false;
+    scards.forEach(function (c, i) {
+      c.addEventListener('mouseenter', function () {
+        stepHover = true;
+        scards.forEach(function (x, k) { x.classList.toggle('active', k === i); });
+      });
+      c.addEventListener('mouseleave', function () { stepHover = false; });
+    });
+    if (!reducedMotion) {
+      setInterval(function () {
+        if (document.hidden || stepHover) return;
+        sCur = (sCur + 1) % scards.length;
+        scards.forEach(function (x, k) { x.classList.toggle('active', k === sCur); });
+      }, 2400);
+    }
+  })();
+
+  /* ===== Code Examples & JSON Response Switcher ===== */
+  (function initCodePlayground() {
+    var codeEl = document.getElementById('code-content');
+    var toggleBtn = document.getElementById('toggle-origin');
+    var copyBtn = document.getElementById('copy-code');
+    var respJson = document.getElementById('resp-json');
+
+    function buildCode(lang) {
+      var base = baseUrl();
+      if (lang === 'curl') {
+        return [
+          'curl -X POST ' + base + '/v1/messages \\',
+          '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
+          '  -H "Idempotency-Key: deploy-$(date +%s)" \\',
+          '  -H "Content-Type: application/json" \\',
+          '  -d \'{"to":["alice"],"content":"order-service: 已部署到 prod"}\''
+        ].join('\n');
+      }
+      if (lang === 'claude') {
+        return [
+          '# ~/.claude/settings.json Stop Hook',
+          'curl -fsS -X POST "' + base + '/v1/messages" \\',
+          '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
+          '  -H "Idempotency-Key: claude-${CLAUDE_SESSION_ID:-$(date +%s)}" \\',
+          '  -H "Content-Type: application/json" \\',
+          '  -d \'{"to":["alice"],"content":"Claude Code 任务已完成"}\''
+        ].join('\n');
+      }
+      if (lang === 'webhook') {
+        return [
+          '# 工单回调 / 钉盘事件转发',
+          'curl -fsS -X POST "' + base + '/v1/messages" \\',
+          '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
+          '  -H "Idempotency-Key: event-${EVENT_ID}" \\',
+          '  -H "Content-Type: application/json" \\',
+          '  -d \'{"to":["alice"],"content":"[钉盘同步] 《合同终稿.pdf》已归档"}\''
+        ].join('\n');
+      }
+      if (lang === 'python') {
+        return [
+          'import json, os, urllib.request',
+          '',
+          'payload = {"to": ["alice"], "content": "训练完成，准确率 96.4%"}',
+          'req = urllib.request.Request(',
+          '    "' + base + '/v1/messages",',
+          '    data=json.dumps(payload, ensure_ascii=False).encode(),',
+          '    headers={',
+          '        "Authorization": f"Bearer {os.environ[\'WECOM_NOTIFY_KEY\']}",',
+          '        "Content-Type": "application/json",',
+          '    },',
+          ')',
+          'print(urllib.request.urlopen(req, timeout=10).read().decode())'
+        ].join('\n');
+      }
+      return [
+        '# CI / CD 收尾通知',
+        'curl -fsS -X POST "' + base + '/v1/messages" \\',
+        '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
+        '  -H "Idempotency-Key: ci-${GITHUB_RUN_ID:-local}" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{"to":["@all"],"content":"构建完成：prod 已上线","async":false}\''
+      ].join('\n');
+    }
+
+    var RESPS = {
+      ok: '{\n  "id": "msg_8f2a9c",\n  "status": "queued",\n  "recipient_count": 1,\n  "created_at": "2026-11-30T10:42:00Z"\n}',
+      err: '{\n  "error": {\n    "code": "IP_NOT_TRUSTED",\n    "message": "可信 IP 未包含出口 IP",\n    "detail": { "errcode": 60020 },\n    "fix": "后台 → 应用管理 → 企业可信 IP"\n  }\n}'
+    };
+
+    function renderCode() {
+      codeEl.textContent = buildCode(activeLang);
+      codeEl.style.animation = 'none';
+      void codeEl.offsetWidth;
+      codeEl.style.animation = '';
+      toggleBtn.textContent = baseUrl();
+    }
+
+    document.querySelectorAll('.ctab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.ctab').forEach(function (b) { b.classList.remove('on'); });
+        btn.classList.add('on');
+        activeLang = btn.dataset.lang;
+        renderCode();
+      });
+    });
+
+    toggleBtn.addEventListener('click', function () {
+      useDemoOrigin = !useDemoOrigin;
+      renderDemo(activeDemo, false);
+      renderCode();
+      if (window.__wxRefreshOrigin) window.__wxRefreshOrigin();
+    });
+
+    copyBtn.addEventListener('click', function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(codeEl.textContent).catch(function () {});
+      copyBtn.textContent = '已复制 ✓';
+      copyBtn.classList.add('copied');
+      setTimeout(function () {
+        copyBtn.textContent = '复制';
+        copyBtn.classList.remove('copied');
+      }, 1600);
+    });
+
+    document.querySelectorAll('#resp-tabs .rtab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#resp-tabs .rtab').forEach(function (b) { b.classList.remove('on'); });
+        btn.classList.add('on');
+        respJson.textContent = RESPS[btn.dataset.resp];
+      });
+    });
+
+    respJson.textContent = RESPS.ok;
+    renderCode();
+  })();
+
+  /* ===== Mobile Nav Drawer ===== */
+  (function initMobileNav() {
+    var btn = document.getElementById('nav-menu-btn');
+    var nav = document.getElementById('mobile-nav');
+    var backdrop = document.getElementById('mobile-nav-backdrop');
+    if (!btn || !nav || !backdrop) return;
+
+    function setOpen(open) {
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      nav.classList.toggle('open', open);
+      backdrop.classList.toggle('open', open);
+      document.body.classList.toggle('menu-open', open);
+    }
+    btn.addEventListener('click', function () { setOpen(btn.getAttribute('aria-expanded') !== 'true'); });
+    backdrop.addEventListener('click', function () { setOpen(false); });
+    nav.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { setOpen(false); }); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    window.addEventListener('resize', function () { if (window.innerWidth > 900) setOpen(false); });
   })();
 })();
 </script>

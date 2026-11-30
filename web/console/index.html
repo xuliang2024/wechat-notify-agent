@@ -2,130 +2,241 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WeCom Notify 控制台首页</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563EB'/%3E%3Cpath d='M21.5 13a5.5 5.5 0 1 0-11 0c0 5.5-2.5 7.5-2.5 7.5h16s-2.5-2-2.5-7.5' fill='none' stroke='%23fff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14.3 23.5a2 2 0 0 0 3.4 0' fill='none' stroke='%23fff' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#F5F7FB;--surface:#FFFFFF;--surface-2:#F8FAFC;--surface-3:#F1F5F9;
+  --bg:#F8FAFC;--surface:#FFFFFF;--surface-2:#F8FAFC;--surface-3:#F1F5F9;
   --ink:#0F172A;--dim:#334155;--muted:#64748B;--line:#E2E8F0;--line-strong:#CBD5E1;
-  --pri:#2563EB;--pri-hover:#1D4ED8;--pri-soft:#EFF6FF;--pri-bd:#BFDBFE;--pri-ring:rgba(37,99,235,.15);
-  --ok:#059669;--ok-bg:#ECFDF5;--ok-bd:#A7F3D0;--ok-ink:#065F46;
+  --pri:#2563EB;--pri-hover:#1D4ED8;--pri-soft:#EFF6FF;--pri-bd:#BFDBFE;--pri-ring:rgba(37,99,235,.16);
+  --wx:#07C160;--ok:#059669;--ok-bg:#ECFDF5;--ok-bd:#A7F3D0;--ok-ink:#065F46;
   --warn:#D97706;--warn-bg:#FFFBEB;--warn-bd:#FDE68A;--warn-ink:#92400E;
   --err:#DC2626;--err-bg:#FEF2F2;--err-bd:#FECACA;--err-ink:#991B1B;
-  --dark:#0B1120;--dark-2:#111A2E;
+  --dark:#0B1120;--dark-2:#111A2E;--dark-line:rgba(148,163,184,.18);
   --shadow-xs:0 1px 2px rgba(15,23,42,.04);
-  --shadow-sm:0 2px 6px -1px rgba(15,23,42,.05),0 1px 2px rgba(15,23,42,.03);
-  --shadow-md:0 12px 28px -10px rgba(15,23,42,.10),0 4px 10px -4px rgba(15,23,42,.04);
-  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:20px;
+  --shadow-sm:0 4px 16px -6px rgba(15,23,42,.07),0 1px 2px rgba(15,23,42,.03);
+  --shadow-md:0 16px 36px -14px rgba(15,23,42,.13),0 4px 10px -4px rgba(15,23,42,.04);
+  --shadow-lg:0 28px 60px -20px rgba(15,23,42,.20);
+  --r-sm:9px;--r-md:13px;--r-lg:18px;--r-xl:22px;
+  --ease-spring:cubic-bezier(.22,1.15,.36,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
 }
 *{box-sizing:border-box}
 body{
-  margin:0;background:var(--bg);color:var(--ink);
+  margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
   font:14px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
-  -webkit-font-smoothing:antialiased;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
 }
-h1,h2,h3{margin:0;letter-spacing:-.015em;color:var(--ink)}
-h1{font-size:24px;font-weight:700;line-height:1.25}
-h2{font-size:17px;font-weight:700;line-height:1.35}
-h3{font-size:15px;font-weight:700}
+body.drawer-open{overflow:hidden}
+h1,h2,h3{margin:0;letter-spacing:-.025em;color:var(--ink)}
+h1{font-size:26px;font-weight:800;line-height:1.2}
+h2{font-size:16.5px;font-weight:800;line-height:1.3}
+h3{font-size:14.5px;font-weight:700}
 a{color:inherit;text-decoration:none}
 .mono{font-family:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
 .num{font-variant-numeric:tabular-nums}
 
-/* Buttons & Inputs */
-.btn{
-  font:inherit;font-size:13.5px;font-weight:600;min-height:40px;padding:0 16px;border-radius:10px;
-  border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);cursor:pointer;
-  display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
-  box-shadow:var(--shadow-xs);transition:all .14s ease;
+/* ===== Ambient Background (Matches Landing Page) ===== */
+.bg-canvas{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.bg-grid{
+  position:absolute;inset:0;
+  background-image:radial-gradient(rgba(15,23,42,.065) 1px,transparent 1px);
+  background-size:26px 26px;
+  mask-image:radial-gradient(ellipse 85% 65% at 55% 15%,#000 30%,transparent 100%);
+  -webkit-mask-image:radial-gradient(ellipse 85% 65% at 55% 15%,#000 30%,transparent 100%);
 }
-.btn:hover{background:var(--surface-3);border-color:#94A3B8}
-.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 4px 12px -3px rgba(37,99,235,.42)}
-.btn.pri:hover{background:var(--pri-hover);border-color:var(--pri-hover)}
-.btn.sm{min-height:34px;padding:0 12px;font-size:12.5px;border-radius:8px}
-.btn.xs{min-height:28px;padding:0 9px;font-size:12px;border-radius:7px}
+.orb{position:absolute;border-radius:50%;filter:blur(84px);opacity:.4;will-change:transform}
+.orb-1{
+  width:520px;height:420px;top:-160px;right:-80px;
+  background:radial-gradient(circle,rgba(37,99,235,.26),rgba(14,165,233,.07) 60%,transparent 75%);
+  animation:orbFloatA 18s ease-in-out infinite alternate;
+}
+.orb-2{
+  width:460px;height:380px;bottom:-120px;left:140px;
+  background:radial-gradient(circle,rgba(7,193,96,.18),rgba(16,185,129,.05) 60%,transparent 75%);
+  animation:orbFloatB 22s ease-in-out infinite alternate;
+}
+@keyframes orbFloatA{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-32px,24px,0) scale(1.07)}}
+@keyframes orbFloatB{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(36px,-22px,0) scale(1.06)}}
+
+/* ===== Motion & Spotlight ===== */
+.view-enter{animation:viewEnter .3s var(--ease-out) both}
+@keyframes viewEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.panel-pop{animation:panelPop .28s var(--ease-spring) both}
+@keyframes panelPop{from{opacity:0;transform:translateY(-6px) scale(.99)}to{opacity:1;transform:none}}
+
+.spot{position:relative;overflow:hidden;--mx:50%;--my:50%}
+.spot::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:radial-gradient(280px circle at var(--mx) var(--my),rgba(37,99,235,.075),transparent 70%);
+  opacity:0;transition:opacity .28s ease;
+}
+.spot:hover::before{opacity:1}
+.spot > *{position:relative;z-index:1}
+
+/* ===== Buttons & Inputs ===== */
+.btn{
+  position:relative;overflow:hidden;
+  font:inherit;font-size:13.5px;font-weight:600;min-height:40px;padding:0 16px;border-radius:11px;
+  border:1px solid var(--line-strong);background:rgba(255,255,255,.94);color:var(--ink);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+  box-shadow:var(--shadow-xs);
+  transition:transform .2s var(--ease-spring),background .16s,border-color .16s,box-shadow .2s,color .16s;
+}
+.btn:hover{background:#fff;border-color:#94A3B8;transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.pri{
+  background:linear-gradient(135deg,#2563EB 0%,#1D4ED8 100%);border-color:#1D4ED8;color:#fff;
+  box-shadow:0 8px 20px -7px rgba(37,99,235,.55);
+}
+.btn.pri:hover{filter:brightness(1.05);box-shadow:0 12px 26px -7px rgba(37,99,235,.66)}
+.btn.pri::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.26) 50%,transparent 75%);
+  transform:translateX(-125%);
+  animation:btnShimmer 5s ease-in-out infinite;
+}
+@keyframes btnShimmer{0%,72%{transform:translateX(-125%)}100%{transform:translateX(125%)}}
+.btn.sm{min-height:34px;padding:0 12px;font-size:12.5px;border-radius:9px}
+.btn.xs{min-height:29px;padding:0 10px;font-size:12px;border-radius:8px}
 .btn.danger{color:var(--err-ink);border-color:#FCA5A5;background:#fff}
 .btn.danger:hover{background:var(--err-bg);border-color:#F87171}
-.btn.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.btn.dark-ghost{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.18);color:#F8FAFC;box-shadow:none}
-.btn.dark-ghost:hover{background:rgba(255,255,255,.18)}
+.btn.on{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 4px 12px -4px rgba(15,23,42,.35)}
+.btn.dark-ghost{
+  background:rgba(255,255,255,.08);border-color:rgba(148,163,184,.28);color:#E2E8F0;box-shadow:none;
+}
+.btn.dark-ghost:hover{background:rgba(255,255,255,.16);border-color:rgba(226,232,240,.45);color:#fff}
+.btn.copied,.btn.dark-ghost.copied{border-color:rgba(52,211,153,.55);background:rgba(16,185,129,.18);color:#047857}
+.btn.dark-ghost.copied{color:#6EE7B7}
 
-.link{background:none;border:none;padding:0;font:inherit;font-size:13px;font-weight:600;color:var(--pri);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.link{
+  background:none;border:none;padding:0;font:inherit;font-size:13px;font-weight:600;color:var(--pri);
+  cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:color .15s,transform .18s var(--ease-spring);
+}
 .link:hover{color:var(--pri-hover);text-decoration:underline}
 
 .inp-wrap{position:relative;display:flex;align-items:center}
 .inp{
-  font:inherit;font-size:14px;width:100%;min-height:42px;padding:0 12px;
-  border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);
-  transition:border-color .14s,box-shadow .14s;
+  font:inherit;font-size:14px;width:100%;min-height:42px;padding:0 13px;
+  border:1px solid var(--line-strong);border-radius:11px;background:rgba(255,255,255,.95);color:var(--ink);
+  transition:border-color .16s,box-shadow .16s,background .16s;
 }
-.inp.has-act{padding-right:64px}
+.inp.has-act{padding-right:66px}
 .inp-act{
-  position:absolute;right:8px;border:none;background:var(--surface-3);color:var(--dim);
-  font:inherit;font-size:12px;font-weight:600;padding:4px 9px;border-radius:6px;cursor:pointer;
+  position:absolute;right:7px;border:1px solid var(--line);background:var(--surface-3);color:var(--dim);
+  font:inherit;font-size:12px;font-weight:600;padding:4px 9px;border-radius:7px;cursor:pointer;transition:all .14s;
 }
 .inp-act:hover{background:var(--line);color:var(--ink)}
-.inp:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-ring)}
-textarea.inp{padding:10px 12px;line-height:1.6;resize:vertical;min-height:104px}
+.inp:focus{outline:none;border-color:var(--pri);background:#fff;box-shadow:0 0 0 3.5px var(--pri-ring)}
+textarea.inp{padding:11px 13px;line-height:1.6;resize:vertical;min-height:104px}
 
-/* Layout Helpers */
+/* ===== Layout Helpers ===== */
 .card{
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
-  padding:24px;display:flex;flex-direction:column;gap:18px;box-shadow:var(--shadow-sm);
+  background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(226,232,240,.92);border-radius:var(--r-lg);
+  padding:22px 24px;display:flex;flex-direction:column;gap:18px;
+  box-shadow:var(--shadow-sm),0 0 0 1px rgba(255,255,255,.75) inset;
+  transition:border-color .22s,box-shadow .22s;
 }
 .col{display:flex;flex-direction:column}.g2{gap:2px}.g4{gap:4px}.g6{gap:6px}.g8{gap:8px}.g10{gap:10px}.g12{gap:12px}.g16{gap:16px}.g18{gap:18px}.g20{gap:20px}.g22{gap:22px}.g24{gap:24px}
 .wrap{display:flex;flex-wrap:wrap}.between{justify-content:space-between}.center{align-items:center}.end{align-items:flex-end}
 .muted{color:var(--muted)}.dim{color:var(--dim)}
-.lbl{font-size:13px;font-weight:600;color:var(--dim)}
-.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
-.box{padding:12px 14px;border-radius:11px;line-height:1.6;font-size:13.5px}
+.lbl{font-size:13px;font-weight:700;color:var(--dim)}
+.pill{
+  display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;
+  border-radius:999px;padding:3px 10px;white-space:nowrap;
+}
+.pill-dot{width:6px;height:6px;border-radius:50%;flex:none;background:currentColor}
+.sub-badge{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);
+  padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.88);border:1px solid var(--line);
+}
+.box{padding:12px 15px;border-radius:12px;line-height:1.58;font-size:13.5px}
 .err{background:var(--err-bg);border:1px solid var(--err-bd);color:var(--err-ink)}
 .ok{background:var(--ok-bg);border:1px solid var(--ok-bd);color:var(--ok-ink)}
 .warn{background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--warn-ink)}
 .info{background:var(--pri-soft);border:1px solid var(--pri-bd);color:#1E40AF}
-.hint{font-size:12.5px;color:var(--dim);line-height:1.6;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.hint{
+  font-size:12.5px;color:var(--dim);line-height:1.6;
+  background:rgba(248,250,252,.92);border:1px solid var(--line);border-radius:11px;padding:10px 13px;
+}
 .hint a{color:var(--pri);font-weight:600;white-space:nowrap}.hint a:hover{text-decoration:underline}
 
-/* Shell & Sidebar */
+/* ===== Shell & Glass Sidebar ===== */
 .shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh}
 aside{
-  background:var(--surface);border-right:1px solid var(--line);padding:18px 14px;
+  background:rgba(255,255,255,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-right:1px solid rgba(226,232,240,.9);padding:18px 14px;
   display:flex;flex-direction:column;gap:16px;position:sticky;top:0;height:100vh;overflow-y:auto;
 }
 main{padding:28px 36px 56px;min-width:0}
 .main-in{max-width:1160px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
 
+/* Mobile Topbar, Drawer & Bottom Tabbar */
+.m-topbar{display:none}.drawer-backdrop{display:none}.drawer-close{display:none}.m-tabbar{display:none}
+.m-icon-btn{
+  width:40px;height:40px;padding:0;border-radius:10px;border:1px solid var(--line);
+  background:rgba(255,255,255,.94);color:var(--ink);cursor:pointer;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;transition:background .12s;
+}
+.m-icon-btn:hover,.m-icon-btn:active{background:var(--surface-3)}
+
 .brand-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px}
 .brand-link{display:flex;align-items:center;gap:10px;min-width:0}
 .logo{
-  width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#2563EB,#1D4ED8);
-  display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 12px -3px rgba(37,99,235,.45);
+  width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2563EB,#1D4ED8);
+  display:flex;align-items:center;justify-content:center;flex:none;
+  box-shadow:0 6px 16px -4px rgba(37,99,235,.5);
+  transition:transform .26s var(--ease-spring);
 }
+.brand-link:hover .logo{transform:rotate(-8deg) scale(1.06)}
 .home-chip{
-  font-size:11.5px;font-weight:600;color:var(--muted);padding:4px 8px;border-radius:7px;
-  border:1px solid var(--line);background:var(--surface-2);white-space:nowrap;transition:all .14s;
+  font-size:11.5px;font-weight:700;color:var(--dim);padding:4px 9px;border-radius:8px;
+  border:1px solid var(--line);background:#fff;white-space:nowrap;
+  transition:all .16s var(--ease-spring);
 }
-.home-chip:hover{color:var(--pri);border-color:var(--pri-bd);background:var(--pri-soft)}
+.home-chip:hover{color:var(--pri);border-color:var(--pri-bd);background:var(--pri-soft);transform:translateY(-1px)}
 
 .ws-card{
-  background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;
-  display:flex;flex-direction:column;gap:4px;
+  background:linear-gradient(135deg,#F8FAFC 0%,#EFF6FF 100%);
+  border:1px solid rgba(191,219,254,.75);border-radius:13px;padding:11px 13px;
+  display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow-xs);
 }
-.ws-status{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
-.dot-live{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
-.dot-warn{width:7px;height:7px;border-radius:50%;background:var(--err);flex:none}
+.ws-status{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--dim);font-weight:600}
+.dot-live,.dot-warn{position:relative;width:8px;height:8px;border-radius:50%;flex:none}
+.dot-live{background:var(--wx)}
+.dot-live::after{
+  content:"";position:absolute;inset:-4px;border-radius:50%;
+  border:2px solid rgba(7,193,96,.5);animation:ping 2.2s cubic-bezier(0,0,.2,1) infinite;
+}
+.dot-warn{background:var(--err)}
+.dot-warn::after{
+  content:"";position:absolute;inset:-4px;border-radius:50%;
+  border:2px solid rgba(220,38,38,.45);animation:ping 1.8s cubic-bezier(0,0,.2,1) infinite;
+}
+@keyframes ping{0%{transform:scale(.8);opacity:.9}80%,100%{transform:scale(2.1);opacity:0}}
 
 .nav{
-  font:inherit;font-size:13.5px;font-weight:600;width:100%;min-height:40px;border:none;border-radius:10px;
-  padding:0 11px;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;
-  background:transparent;color:var(--dim);transition:all .12s;
+  position:relative;font:inherit;font-size:13.5px;font-weight:600;width:100%;min-height:41px;
+  border:1px solid transparent;border-radius:11px;padding:0 12px;
+  display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;
+  background:transparent;color:var(--dim);
+  transition:all .18s var(--ease-spring);
 }
-.nav:hover{background:var(--surface-3);color:var(--ink)}
-.nav.on{background:var(--pri-soft);color:var(--pri-hover)}
+.nav:hover{background:rgba(241,245,249,.9);color:var(--ink);transform:translateX(2px)}
+.nav.on{
+  background:linear-gradient(90deg,#EFF6FF 0%,#F8FAFC 100%);
+  border-color:#BFDBFE;color:var(--pri-hover);font-weight:700;
+  box-shadow:0 6px 16px -10px rgba(37,99,235,.38);transform:none;
+}
+.nav.on::before{
+  content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:3.5px;border-radius:0 4px 4px 0;
+  background:linear-gradient(180deg,#2563EB,#07C160);
+}
 .nav-cnt{
-  margin-left:auto;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:999px;
+  margin-left:auto;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;
   background:var(--surface-3);color:var(--muted);
 }
 .nav.on .nav-cnt{background:#DBEAFE;color:#1D4ED8}
@@ -134,83 +245,137 @@ main{padding:28px 36px 56px;min-width:0}
   margin-top:auto;border-top:1px solid var(--line);padding:14px 4px 2px;
   display:flex;flex-direction:column;gap:10px;
 }
-.user-row{display:flex;align-items:center;gap:10px;min-width:0}
+.user-row{
+  display:flex;align-items:center;gap:10px;min-width:0;
+  padding:8px 10px;border-radius:11px;background:rgba(248,250,252,.9);border:1px solid var(--line);
+}
 .avatar{
-  width:30px;height:30px;border-radius:9px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:700;
+  width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#0F172A,#1E3A8A);
+  color:#fff;font-size:12.5px;font-weight:800;
   display:flex;align-items:center;justify-content:center;flex:none;text-transform:uppercase;
 }
 
-/* Auth Split View */
-.auth-page{
-  min-height:100vh;display:flex;flex-direction:column;
-  background:
-    radial-gradient(800px 420px at 12% 0%, rgba(37,99,235,.09), transparent 60%),
-    radial-gradient(640px 360px at 90% 100%, rgba(16,185,129,.07), transparent 60%),
-    var(--bg);
+/* ===== Auth Split View (Aligned with Landing) ===== */
+.auth-page{min-height:100vh;display:flex;flex-direction:column;position:relative}
+.auth-topbar{
+  max-width:1040px;width:100%;margin:0 auto;padding:20px 24px 0;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
-.auth-topbar{max-width:1040px;width:100%;margin:0 auto;padding:20px 24px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .auth-main{flex:1;display:flex;align-items:center;justify-content:center;padding:28px 24px 48px}
 .auth-shell{
-  width:100%;max-width:960px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);
+  width:100%;max-width:960px;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,430px);
   gap:24px;align-items:stretch;
 }
 .auth-promo{
-  background:linear-gradient(145deg,#0B1120 0%,#172554 100%);color:#F8FAFC;
-  border-radius:20px;padding:34px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;
-  box-shadow:var(--shadow-md);
+  position:relative;overflow:hidden;
+  background:linear-gradient(145deg,#0B1120 0%,#172554 58%,#064E3B 100%);
+  color:#F8FAFC;border-radius:22px;padding:34px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:24px;
+  box-shadow:var(--shadow-lg);border:1px solid rgba(148,163,184,.2);
 }
-.auth-promo h2{color:#fff;font-size:24px;line-height:1.3;margin:0}
-.auth-bullets{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:13.5px;color:#CBD5E1}
+.auth-promo::before{
+  background:radial-gradient(340px circle at var(--mx) var(--my),rgba(56,189,248,.18),transparent 70%);
+}
+.auth-promo h2{color:#fff;font-size:26px;line-height:1.28;font-weight:850;letter-spacing:-.03em;margin:0}
+.auth-promo h2 em{
+  font-style:normal;
+  background:linear-gradient(110deg,#60A5FA 0%,#34D399 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.auth-bullets{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:13.5px;color:#CBD5E1;font-weight:500}
 .auth-bullets li{display:flex;align-items:center;gap:9px}
+.auth-bullets svg{color:#34D399;flex:none}
 .auth-code{
-  background:rgba(2,6,23,.55);border:1px solid rgba(148,163,184,.22);border-radius:12px;
+  background:rgba(2,6,23,.65);border:1px solid rgba(148,163,184,.22);border-radius:14px;
   padding:14px 16px;font-size:12px;line-height:1.65;color:#CBD5E1;overflow-x:auto;
 }
 
-/* Overview KPI & Cards */
-.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+/* ===== Overview KPI & Cards ===== */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
 .kpi{
-  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
-  display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow-xs);
+  background:rgba(255,255,255,.94);backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-radius:17px;padding:18px 20px;
+  display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-sm);
+  transition:transform .24s var(--ease-spring),border-color .22s,box-shadow .24s;
 }
-.kpi-lbl{font-size:12.5px;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
-.kpi-val{font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--ink);line-height:1.1}
-.kpi-sub{font-size:12px;color:var(--muted)}
-.ov-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:20px;align-items:start}
+.kpi:hover{transform:translateY(-3px);border-color:#93C5FD;box-shadow:var(--shadow-md)}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi-ico{
+  width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;
+}
+.kpi-ico.blue{background:var(--pri-soft);color:var(--pri)}
+.kpi-ico.green{background:var(--ok-bg);color:var(--ok)}
+.kpi-ico.amber{background:var(--warn-bg);color:var(--warn)}
+.kpi-ico.red{background:var(--err-bg);color:var(--err)}
+.kpi-ico.slate{background:var(--surface-3);color:var(--dim)}
+.kpi-lbl{font-size:12.5px;font-weight:700;color:var(--muted)}
+.kpi-val{font-size:29px;font-weight:850;letter-spacing:-.03em;color:var(--ink);line-height:1.08}
+.kpi-sub{font-size:12px;color:var(--muted);font-weight:500}
+.ov-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:20px;align-items:start}
 
-/* Wizard Stepper & Guide */
+/* ===== Terminal Card (macOS Dots + Scan Flash) ===== */
+.term{
+  position:relative;overflow:hidden;
+  background:var(--dark);border-radius:17px;padding:17px 20px;color:#E2E8F0;
+  border:1px solid var(--dark-line);box-shadow:var(--shadow-md);min-width:0;
+}
+.term.vault{
+  border-color:rgba(251,191,36,.42);
+  box-shadow:0 16px 36px -14px rgba(15,23,42,.35),0 0 0 3px rgba(251,191,36,.1);
+}
+.term-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(148,163,184,.14)}
+.term-dots{display:inline-flex;gap:6px;align-items:center;flex:none}
+.term-dots i{width:9px;height:9px;border-radius:50%;display:block}
+.term-dots i:first-child{background:#EF4444}.term-dots i:nth-child(2){background:#F59E0B}.term-dots i:nth-child(3){background:#10B981}
+
+/* ===== Wizard Stepper & Pipeline ===== */
 .stepper{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;position:relative;
+  position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
+}
+.stepper-rail{
+  position:absolute;top:27px;left:12%;right:12%;height:2px;background:var(--line);
+  border-radius:99px;z-index:0;pointer-events:none;overflow:hidden;
+}
+.stepper-rail i{
+  display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,#2563EB,#07C160);
+  transition:width .4s var(--ease-out);
 }
 .step{
-  display:flex;align-items:center;gap:11px;padding:13px 14px;border-radius:12px;
-  border:1px solid var(--line);background:rgba(255,255,255,.65);color:var(--muted);transition:all .15s;
+  position:relative;z-index:1;
+  display:flex;align-items:center;gap:11px;padding:13px 14px;border-radius:14px;
+  border:1px solid var(--line);background:rgba(255,255,255,.86);backdrop-filter:blur(6px);
+  color:var(--muted);transition:all .24s var(--ease-spring);
 }
 .step.cur{
-  background:var(--surface);border-color:var(--pri);color:var(--ink);
-  box-shadow:0 0 0 3px var(--pri-ring),var(--shadow-xs);
+  background:#fff;border-color:#93C5FD;color:var(--ink);
+  box-shadow:0 0 0 3.5px var(--pri-ring),var(--shadow-sm);transform:translateY(-2px);
 }
-.step.done{background:var(--surface);border-color:#A7F3D0;color:var(--ink)}
+.step.done{background:#fff;border-color:var(--ok-bd);color:var(--ink)}
 .dot{
   width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-weight:700;font-size:12.5px;flex:none;background:var(--surface-3);color:var(--muted);border:1px solid var(--line);
+  font-weight:800;font-size:12px;flex:none;background:var(--surface-3);color:var(--muted);
+  border:1px solid var(--line);transition:all .24s var(--ease-spring);
 }
-.step.cur .dot{background:var(--pri);border-color:var(--pri);color:#fff}
-.step.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.step.cur .dot{
+  background:linear-gradient(135deg,#2563EB,#0EA5E9);border-color:transparent;color:#fff;
+  box-shadow:0 4px 12px -2px rgba(37,99,235,.5);
+}
+.step.done .dot{background:linear-gradient(135deg,#059669,#07C160);border-color:transparent;color:#fff}
 
 .guide{
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
-  padding:18px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow-xs);
+  background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:18px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow-sm);
 }
 .guide-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .guide-ico{
-  width:34px;height:34px;border-radius:10px;background:var(--pri-soft);color:var(--pri);
+  width:36px;height:36px;border-radius:11px;background:var(--pri-soft);color:var(--pri);
   display:flex;align-items:center;justify-content:center;flex:none;
 }
 .gsteps{margin:0;padding:6px 0 0;list-style:none;display:flex;flex-direction:column;border-top:1px solid var(--line)}
-.gstep{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:13px 4px;border-top:1px dashed var(--line)}
+.gstep{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:13px 6px;border-top:1px dashed var(--line)}
 .gstep:first-child{border-top:none}
-.gstep.hot{background:var(--err-bg);border-radius:10px;padding:13px 12px;border-top-color:transparent;margin:4px 0}
+.gstep.hot{background:var(--err-bg);border-radius:12px;padding:13px 12px;border-top-color:transparent;margin:4px 0}
 .gnum{
   width:26px;height:26px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-strong);
   color:var(--dim);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;
@@ -218,81 +383,298 @@ main{padding:28px 36px 56px;min-width:0}
 .gstep.hot .gnum{background:var(--err);border-color:var(--err);color:#fff}
 .perm-note{
   margin-top:4px;font-size:12.5px;color:var(--warn-ink);background:var(--warn-bg);
-  border:1px solid var(--warn-bd);border-radius:8px;padding:7px 10px;
+  border:1px solid var(--warn-bd);border-radius:9px;padding:7px 11px;
 }
 
-/* Forms & Grids */
+/* Step 4 Live Vertical Pipeline */
+.live-pipe{display:flex;flex-direction:column;gap:0}
+.pipe-item{display:flex;align-items:flex-start;gap:13px;position:relative;padding-bottom:18px}
+.pipe-item:last-child{padding-bottom:0}
+.pipe-item:not(:last-child)::after{
+  content:"";position:absolute;left:11px;top:24px;bottom:0;width:2px;background:var(--line);
+}
+.pipe-item.lit:not(:last-child)::after{background:linear-gradient(180deg,#2563EB,#07C160)}
+.pipe-dot{
+  position:relative;z-index:1;width:24px;height:24px;border-radius:50%;flex:none;margin-top:1px;
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;
+  color:#fff;background:#fff;border:2px solid var(--line-strong);transition:all .26s var(--ease-spring);
+}
+.pipe-item.lit .pipe-dot{background:var(--pri);border-color:var(--pri);box-shadow:0 0 0 4px var(--pri-ring)}
+.pipe-item.ok .pipe-dot{background:var(--wx);border-color:var(--wx);box-shadow:0 0 0 4px rgba(7,193,96,.18)}
+.pipe-item.bad .pipe-dot{background:var(--err);border-color:var(--err);box-shadow:0 0 0 4px rgba(220,38,38,.16)}
+
+/* ===== Forms, Chips & Grids ===== */
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:20px;align-items:start}
 .form-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;align-items:start}
 .member{
   display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:52px;
-  border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s;
+  border-bottom:1px solid var(--line);cursor:pointer;transition:background .14s;
 }
 .member:last-child{border-bottom:none}
-.member:hover{background:var(--surface-2)}
+.member:hover{background:#F8FAFC}
 .member input{width:17px;height:17px;accent-color:var(--pri);flex:none}
 .m-av{
-  width:30px;height:30px;border-radius:50%;background:var(--pri-soft);color:var(--pri);
-  font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;
+  width:31px;height:31px;border-radius:50%;background:linear-gradient(135deg,#DBEAFE,#EFF6FF);color:var(--pri);
+  font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;
 }
 .chip{
-  font:inherit;font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:999px;
-  border:1px solid var(--line-strong);background:var(--surface-2);color:var(--dim);
-  cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .12s;
+  font:inherit;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;
+  border:1px solid var(--line-strong);background:#fff;color:var(--dim);
+  cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+  transition:all .18s var(--ease-spring);
 }
-.chip:hover{border-color:var(--pri);color:var(--pri);background:var(--pri-soft)}
-.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.chip:hover{border-color:var(--pri);color:var(--pri);background:var(--pri-soft);transform:translateY(-1px)}
+.chip.on{
+  background:linear-gradient(135deg,#2563EB,#1D4ED8);border-color:transparent;color:#fff;
+  box-shadow:0 4px 12px -4px rgba(37,99,235,.48);
+}
 
-/* Tables & Lists */
-.tbl{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow-x:auto;box-shadow:var(--shadow-sm)}
+/* Segmented Filter Tabs */
+.seg-tabs{
+  display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:13px;
+  background:rgba(241,245,249,.92);border:1px solid var(--line);align-self:flex-start;
+}
+.seg-tabs .btn{
+  border-color:transparent;background:transparent;box-shadow:none;color:var(--dim);
+  min-height:33px;border-radius:9px;
+}
+.seg-tabs .btn:hover{background:rgba(255,255,255,.72);color:var(--ink);transform:none}
+.seg-tabs .btn.on{
+  background:var(--ink);color:#fff;box-shadow:0 4px 12px -4px rgba(15,23,42,.38);
+}
+
+/* ===== Tables & Lists ===== */
+.tbl{
+  background:rgba(255,255,255,.94);backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-radius:var(--r-lg);overflow-x:auto;box-shadow:var(--shadow-sm);
+}
 .tbl>div{min-width:840px}
 .th{
-  font-size:12px;font-weight:600;color:var(--muted);padding:11px 18px;
-  border-bottom:1px solid var(--line);background:var(--surface-2);display:grid;gap:12px;align-items:center;
+  font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--muted);padding:12px 18px;
+  border-bottom:1px solid var(--line);background:rgba(248,250,252,.9);display:grid;gap:12px;align-items:center;
 }
 .td{
-  padding:15px 18px;border-bottom:1px solid #F1F5F9;display:grid;gap:12px;align-items:center;transition:background .12s;
+  padding:15px 18px;border-bottom:1px solid #F1F5F9;display:grid;gap:12px;align-items:center;
+  transition:background .15s;
 }
 .td:last-child{border-bottom:none}
-.td:hover{background:#FAFBFD}
+.td:hover{background:rgba(239,246,255,.42)}
+.ch-grid{grid-template-columns:minmax(0,1.45fr) 82px minmax(0,1.35fr) 114px 82px 84px 186px}
+.td.ch-grid{align-items:start}
+.key-grid{grid-template-columns:minmax(0,1.3fr) 114px minmax(0,1fr) 88px 104px 88px 78px 146px;gap:10px}
+.cell-head,.cell-kv,.cell-status,.cell-act{min-width:0}
+.cell-act{justify-content:flex-end}
+.cell-extra{grid-column:1/-1;padding-top:10px}
 
 .row{
   font:inherit;width:100%;border:none;border-bottom:1px solid #F1F5F9;text-align:left;cursor:pointer;
   padding:13px 16px;display:grid;grid-template-columns:88px minmax(0,1fr) 92px;gap:12px;align-items:center;
-  background:var(--surface);transition:background .12s;border-left:3px solid transparent;
+  background:transparent;transition:background .15s,border-color .15s,padding-left .18s var(--ease-spring);
+  border-left:3px solid transparent;
 }
 .row:last-child{border-bottom:none}
-.row:hover{background:var(--surface-2)}
-.row.on{background:var(--pri-soft);border-left-color:var(--pri)}
+.row:hover{background:rgba(248,250,252,.95);padding-left:19px}
+.row.on{
+  background:linear-gradient(90deg,#EFF6FF 0%,#FFFFFF 100%);
+  border-left-color:var(--pri);padding-left:19px;
+}
+.ov-msg-row{grid-template-columns:82px minmax(0,1fr) auto;padding:12px 16px}
 .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
-.term{background:var(--dark);border-radius:14px;padding:18px 20px;color:#E2E8F0;border:1px solid rgba(148,163,184,.18)}
-.meter{height:5px;border-radius:999px;background:var(--surface-3);overflow:hidden}
-.meter>i{display:block;height:100%;border-radius:999px;transition:width .12s}
+/* Overview & Messages Responsive Structures */
+.ov-ch-item{
+  padding:13px 15px;border:1px solid var(--line);border-radius:13px;background:#F8FAFC;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+  transition:border-color .18s,background .18s,transform .2s var(--ease-spring);
+}
+.ov-ch-item:hover{border-color:#93C5FD;background:#fff;transform:translateX(2px)}
+.ov-ch-main{min-width:0;flex:1}
+.ov-ch-id{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block}
+.member-info{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.msg-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(340px,1fr);gap:20px;align-items:start}
+.msg-list-panel{
+  min-width:0;background:rgba(255,255,255,.94);border:1px solid var(--line);
+  border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-sm);
+}
+.msg-detail-card{min-width:0;padding:22px;gap:16px;position:sticky;top:20px}
+.msg-back-bar{display:none}
+.msg-bubble{
+  background:linear-gradient(180deg,#F8FAFC 0%,#FFFFFF 100%);
+  border:1px solid var(--line);border-radius:13px;padding:14px 15px;
+  line-height:1.62;white-space:pre-wrap;word-break:break-word;box-shadow:var(--shadow-xs);
+}
+.msg-kv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px 12px;font-size:13px}
+.msg-kv>span:nth-child(even){min-width:0;overflow-wrap:anywhere}
+.att-grid{grid-template-columns:24px 72px 56px minmax(0,1fr) 64px}
+.att-wrap{border:1px solid var(--line);border-radius:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.att-wrap>div{min-width:360px}
 
-.toast{position:fixed;right:20px;bottom:20px;max-width:420px;z-index:30;box-shadow:var(--shadow-md)}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.meter{height:6px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+.meter>i{display:block;height:100%;border-radius:999px;transition:width .2s var(--ease-out)}
 
+.toast{
+  position:fixed;right:20px;bottom:20px;max-width:420px;z-index:60;
+  box-shadow:var(--shadow-lg);animation:toastPop .28s var(--ease-spring) both;
+}
+@keyframes toastPop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+
+/* ===== Responsive ===== */
 @media (max-width:1024px){
+  main{padding:24px 24px 48px}
   .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ov-grid{grid-template-columns:1fr}
   .stepper{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stepper-rail{display:none}
+}
+@media (max-width:960px){
+  .msg-layout{grid-template-columns:minmax(0,1fr)}
+  .msg-detail-card{position:static}
+  .msg-layout:not(.is-detail) .msg-detail-card{display:none}
+  .msg-layout.is-detail .msg-list-panel{display:none}
+  .msg-back-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+}
+@media (max-width:900px){
+  .shell{display:block;min-height:100vh}
+  .m-topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    position:sticky;top:0;z-index:25;height:56px;padding:0 14px;
+    background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .m-topbar-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+  .m-topbar-title{display:flex;align-items:center;gap:8px;min-width:0}
+  .m-topbar-title b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m-topbar-right{display:flex;align-items:center;gap:8px;flex:none}
+  aside{
+    position:fixed;top:0;left:0;bottom:0;z-index:40;width:min(296px,84vw);height:100dvh;
+    background:rgba(255,255,255,.97);border-right:1px solid var(--line);
+    padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));
+    transform:translateX(-105%);transition:transform .26s var(--ease-out);
+    box-shadow:0 24px 48px rgba(15,23,42,.26);
+  }
+  .shell.drawer-open aside{transform:translateX(0)}
+  .shell.drawer-open .drawer-backdrop{
+    display:block;position:fixed;inset:0;z-index:35;
+    background:rgba(15,23,42,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  }
+  .drawer-close{
+    display:inline-flex;width:32px;height:32px;padding:0;border-radius:8px;
+    border:1px solid var(--line);background:var(--surface-2);color:var(--dim);
+    align-items:center;justify-content:center;cursor:pointer;flex:none;
+  }
+  aside .home-chip{display:none}
+  main{padding:18px 16px 40px}
 }
 @media (max-width:860px){
-  .shell{grid-template-columns:1fr}
-  aside{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);padding:14px 16px}
-  main{padding:20px 16px 40px}
   .auth-shell{grid-template-columns:1fr}
+  .auth-form{order:-1}
   .auth-promo{padding:24px}
   .form-grid2{grid-template-columns:1fr}
-  .stepper{grid-template-columns:1fr}
+  .resp-tbl{background:transparent;border:none;border-radius:0;overflow:visible;box-shadow:none;backdrop-filter:none}
+  .resp-tbl>div{min-width:0;display:flex;flex-direction:column;gap:12px}
+  .resp-tbl .th{display:none}
+  .resp-tbl .td{
+    position:relative;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:16px;
+    padding:15px 16px;box-shadow:var(--shadow-sm);
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:start;
+  }
+  .resp-tbl .td:last-child{border-bottom:1px solid var(--line)}
+  .resp-tbl .td:hover{background:#fff}
+  .resp-tbl .cell-head{grid-column:1/-1;padding-right:86px;padding-bottom:10px;border-bottom:1px solid #F1F5F9}
+  .resp-tbl .cell-status{position:absolute;top:14px;right:15px}
+  .resp-tbl .cell-kv::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:2px}
+  .resp-tbl .cell-wide{grid-column:1/-1;order:6;overflow-wrap:anywhere;word-break:break-word}
+  .resp-tbl .cell-act{grid-column:1/-1;order:10;border-top:1px solid #F1F5F9;padding-top:12px;margin-top:2px;justify-content:flex-end}
+  .resp-tbl .cell-act:empty{display:none}
+  .resp-tbl .cell-extra{order:11}
+  .resp-tbl .empty-tbl{background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm)}
+}
+@media (max-width:768px){
+  .inp{font-size:16px}
+  main{padding:16px 14px calc(84px + env(safe-area-inset-bottom,0px))}
+  .m-tabbar{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    position:fixed;left:0;right:0;bottom:0;z-index:26;
+    background:rgba(255,255,255,.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));
+    box-shadow:0 -4px 18px rgba(15,23,42,.06);
+  }
+  .m-tab{
+    position:relative;border:none;background:transparent;color:var(--muted);
+    font:inherit;font-size:11px;font-weight:600;padding:4px 2px;min-height:46px;border-radius:10px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;
+  }
+  .m-tab.on{color:var(--pri);font-weight:700}
+  .m-tab-badge{
+    position:absolute;top:2px;left:calc(50% + 7px);min-width:16px;height:16px;padding:0 4px;
+    border-radius:999px;background:var(--pri);color:#fff;font-size:10px;font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;line-height:1;
+  }
+  .m-tab-dot{
+    position:absolute;top:5px;left:calc(50% + 9px);width:7px;height:7px;border-radius:50%;
+    background:var(--err);border:1.5px solid #fff;
+  }
+  .toast{left:14px;right:14px;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-width:none;text-align:center}
 }
 @media (max-width:640px){
-  aside nav.col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  h1{font-size:22px}
+  .card{padding:16px;gap:14px;border-radius:15px}
+  .guide{padding:14px 16px}
+  .term{padding:14px 15px;border-radius:15px}
+  .term pre{font-size:11.5px !important}
+  .auth-topbar{padding:14px 16px 0}
+  .auth-pill{display:none}
+  .auth-main{padding:16px 14px 36px}
+  .auth-form{padding:22px 18px !important}
+  .auth-promo{padding:20px 18px;border-radius:18px;gap:16px}
+  .auth-promo h2{font-size:20px}
+  .auth-code{font-size:11.5px;padding:12px}
+  .page-head{flex-direction:column;align-items:stretch}
+  .page-acts{width:100%}
+  .page-acts .btn{flex:1 1 auto}
+  .kpi-grid{gap:10px}
+  .kpi{padding:14px;gap:7px;border-radius:14px}
+  .kpi-val{font-size:24px}
+  .kpi-sub{font-size:11.5px}
+  .ov-ch-item{align-items:flex-start;padding:11px 12px;gap:10px}
+  .row,.ov-msg-row{
+    grid-template-columns:minmax(0,1fr) auto !important;gap:6px 10px;padding:12px 14px !important;align-items:center;
+  }
+  .msg-row-time{grid-column:1;grid-row:1}
+  .msg-row-badge{grid-column:2;grid-row:1;justify-self:end}
+  .msg-row-body{grid-column:1/-1;grid-row:2}
+  .seg-tabs{width:100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .seg-tabs::-webkit-scrollbar{display:none}
+  .seg-tabs .btn{flex:none}
+  .msg-detail-card{padding:16px}
+  .msg-kv{grid-template-columns:88px minmax(0,1fr);gap:8px 10px;font-size:12.5px}
+  .att-wrap>div{min-width:296px}
+  .att-grid{grid-template-columns:18px 60px 44px minmax(72px,1fr) 52px !important;gap:6px !important;padding:8px 10px !important;font-size:11.5px !important}
+  .stepper{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .step{flex-direction:column;align-items:center;text-align:center;padding:9px 4px;gap:5px;border-radius:11px}
+  .step-sub{display:none}
+  .step b{font-size:11.5px !important;line-height:1.25}
+  .dot{width:24px;height:24px;font-size:11.5px}
+  .member{padding:10px 12px;gap:10px}
+  .member-info{flex-direction:column;align-items:flex-start;gap:1px}
+  .wiz-actions{width:100%;flex-direction:column}
+  .wiz-actions .btn{width:100%}
+  .pg-submit{width:100%;align-self:stretch !important}
+  .chip{min-height:34px;padding:6px 12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
 }
 </style>
 </head>
 <body>
+<div class="bg-canvas" aria-hidden="true">
+  <div class="bg-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+</div>
 <div id="app"></div>
 <script>
 (function () {
@@ -315,7 +697,9 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
     if (s < 60) return '刚刚'; if (s < 3600) return Math.floor(s / 60) + ' 分钟前'; if (s < 86400) return Math.floor(s / 3600) + ' 小时前';
     return fmt(iso);
   }
-  function pill(bg, fg, label) { return '<span class="pill" style="background:' + bg + ';color:' + fg + '">' + label + '</span>'; }
+  function pill(bg, fg, label, withDot) {
+    return '<span class="pill" style="background:' + bg + ';color:' + fg + '">' + (withDot ? '<span class="pill-dot" aria-hidden="true"></span>' : '') + label + '</span>';
+  }
   function fmtDay(iso) { var d = new Date(iso); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function daysLeft(iso) { return Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000); }
   function keyState(k) {
@@ -334,16 +718,18 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
       dead: ['已放弃', '#F1F5F9', '#334155']
     };
     var b = map[m.status] || map.queued;
-    return pill(b[1], b[2], b[0]);
+    return pill(b[1], b[2], b[0], true);
   }
   function errBox(e) {
     if (!e) return '';
     var d = e.detail || {};
     var tag = d.errcode != null ? ' · errcode ' + esc(d.errcode) : '';
-    return '<div class="box err col g6"><div class="wrap center g8"><b style="color:#991B1B">' + esc(e.message) + '</b><span class="mono" style="font-size:12px;color:#991B1B;background:#fff;border:1px solid #FECACA;border-radius:5px;padding:2px 7px">' + esc(e.code) + tag + '</span></div>' +
+    return '<div class="box err col g6 panel-pop"><div class="wrap center g8"><b style="color:#991B1B">' + esc(e.message) + '</b><span class="mono" style="font-size:12px;color:#991B1B;background:#fff;border:1px solid #FECACA;border-radius:6px;padding:2px 7px">' + esc(e.code) + tag + '</span></div>' +
       (e.fix ? '<span>怎么修：' + esc(e.fix) + '</span>' : '') + '</div>';
   }
   function copyBtnLabel(tag, text) { return S.copied === tag ? '已复制 ✓' : text; }
+  function copyBtnCls(tag) { return S.copied === tag ? ' copied' : ''; }
+  function termDots() { return '<span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>'; }
 
   async function api(method, path, body, extraHeaders) {
     var headers = Object.assign({ 'X-Requested-With': 'wn-console' }, extraHeaders || {});
@@ -366,12 +752,13 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
 
   // ------------------------------------------------------------ state
   var VALID_VIEWS = { overview: 1, onboarding: 1, channels: 1, messages: 1, keys: 1, playground: 1 };
+  var VIEW_TITLES = { overview: '控制台首页', onboarding: '接入向导', channels: '通道', messages: '消息记录', keys: 'API Keys', playground: '发送调试' };
   var S = {
-    screen: 'loading', view: 'overview', me: null, toast: null,
+    screen: 'loading', view: 'overview', navOpen: false, me: null, toast: null,
     auth: { mode: params.get('mode') === 'register' ? 'register' : 'login', email: '', password: '', busy: false, error: null },
     channels: [], keys: [], chUsers: {},
     wiz: null,
-    msgs: { items: [], counts: {}, filter: 'all', next: null, sel: null, detail: null, loading: false },
+    msgs: { items: [], counts: {}, filter: 'all', next: null, sel: null, detail: null, loading: false, mobileDetail: false },
     newKey: null, reveal: '', revealExp: null, copied: '', revokeAsk: '', delAsk: '', verifyFor: '', verifySecret: '', busyCh: '',
     hook: { open: false, name: '', url: '', error: null, busy: false },
     pg: { mode: 'select', keyId: '', key: '', showKey: false, ch: '', to: '@all', content: 'WeCom Notify：来自发送调试台的消息', idem: '', resp: null, busy: false }
@@ -410,9 +797,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
   function activeKeys() { return S.keys.filter(function (k) { return keyState(k) === 'active'; }); }
   function ensurePgDefaults() {
     var ak = activeKeys();
-    if (!ak.some(function (k) { return k.id === S.pg.keyId; })) {
-      S.pg.keyId = ak[0] ? ak[0].id : '';
-    }
+    if (!ak.some(function (k) { return k.id === S.pg.keyId; })) S.pg.keyId = ak[0] ? ak[0].id : '';
     var curKey = ak.filter(function (k) { return k.id === S.pg.keyId; })[0];
     if (curKey && curKey.allowed_channel_ids && curKey.allowed_channel_ids.length) {
       if (curKey.allowed_channel_ids.indexOf(S.pg.ch) < 0) S.pg.ch = curKey.allowed_channel_ids[0];
@@ -433,14 +818,8 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
       S.chUsers[ch.id] = { items: [], warning: e.error ? e.error.message : '读取成员失败', loading: false, error: true };
     }
   }
-  async function loadChannels() {
-    S.channels = (await api('GET', '/v1/channels')).data.items;
-    ensurePgDefaults();
-  }
-  async function loadKeys() {
-    S.keys = (await api('GET', '/v1/keys')).data.items;
-    ensurePgDefaults();
-  }
+  async function loadChannels() { S.channels = (await api('GET', '/v1/channels')).data.items; ensurePgDefaults(); }
+  async function loadKeys() { S.keys = (await api('GET', '/v1/keys')).data.items; ensurePgDefaults(); }
   async function loadMessages(reset) {
     var m = S.msgs;
     var q = '?limit=30' + (m.filter !== 'all' ? '&status=' + m.filter : '') + (!reset && m.next ? '&cursor=' + encodeURIComponent(m.next) : '');
@@ -455,7 +834,6 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
     catch (e) { S.msgs.detail = null; }
   }
 
-  // live refresh: overview + messages + wizard test + playground
   setInterval(async function () {
     if (S.screen !== 'app') return;
     try {
@@ -469,33 +847,33 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
       if (S.view === 'playground' && S.pg.resp && S.pg.resp.id && S.pg.resp.live && !TERMINAL[S.pg.resp.live.status]) {
         S.pg.resp.live = (await api('GET', '/v1/messages/' + S.pg.resp.id)).data; render();
       }
-    } catch (e) { /* keep polling */ }
+    } catch (e) {}
   }, 1000);
 
   // ------------------------------------------------------------ icons & chrome
   function bell(n) { return '<svg width="' + n + '" height="' + n + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>'; }
-  function svgPath(d, size) { return '<svg width="' + (size || 17) + '" height="' + (size || 17) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"></path></svg>'; }
+  function svgPath(d, size) { return '<svg width="' + (size || 17) + '" height="' + (size || 17) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"></path></svg>'; }
 
-  function loginView() {
+  function loginView(anim) {
     var a = S.auth, reg = a.mode === 'register';
     var curlDemo = 'curl -X POST ' + location.origin + '/v1/messages \\\n  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\\n  -d \'{"to":["alice"],"content":"任务已完成"}\'';
     return '<div class="auth-page">' +
-      '<div class="auth-topbar"><a href="/" class="wrap center g10"><span class="logo">' + bell(17) + '</span><b style="font-size:16px">WeCom Notify</b><span class="pill mono" style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE">MIT 开源</span></a>' +
-      '<div class="wrap center g8"><a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer" class="btn sm">GitHub ↗</a><a href="/" class="btn sm">← 返回首页</a></div></div>' +
-      '<div class="auth-main"><div class="auth-shell">' +
-      '<div class="auth-promo">' +
+      '<div class="auth-topbar"><a href="/" class="brand-link"><span class="logo">' + bell(17) + '</span><b style="font-size:16px;letter-spacing:-.02em">WeCom Notify</b><span class="pill mono auth-pill" style="background:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE">MIT</span></a>' +
+      '<div class="wrap center g8"><a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer" class="btn sm">GitHub ↗</a><a href="/" class="btn sm">← 首页</a></div></div>' +
+      '<div class="auth-main"><div class="auth-shell' + (anim ? ' view-enter' : '') + '">' +
+      '<div class="auth-promo spot">' +
       '<div class="col g16">' +
-      '<span class="pill" style="align-self:flex-start;background:rgba(37,99,235,.22);color:#93C5FD;border:1px solid rgba(147,197,253,.28)">控制台首页入口</span>' +
-      '<h2>填一次企微通道凭据，<br>让所有 Agent 结果直接到个人微信</h2>' +
+      '<span class="pill" style="align-self:flex-start;background:rgba(37,99,235,.22);color:#93C5FD;border:1px solid rgba(147,197,253,.28)">控制台</span>' +
+      '<h2>一条 HTTP 请求，<br><em>直达个人微信</em></h2>' +
       '<ul class="auth-bullets">' +
-      '<li>' + svgPath('M20 6L9 17l-5-5', 15) + '<span>3 分钟完成接入向导，当场校验应用可见范围与可信 IP</span></li>' +
-      '<li>' + svgPath('M20 6L9 17l-5-5', 15) + '<span>Secret 使用 AES-256-GCM 加密，API Key 只存哈希</span></li>' +
-      '<li>' + svgPath('M20 6L9 17l-5-5', 15) + '<span>幂等去重 + 退避重试，每条投递都有可追溯终态</span></li>' +
+      '<li>' + svgPath('M20 6L9 17l-5-5', 15) + '<span>3 分钟向导接入，实时校验可信 IP</span></li>' +
+      '<li>' + svgPath('M20 6L9 17l-5-5', 15) + '<span>AES-256-GCM 加密 · API Key 仅存哈希</span></li>' +
+      '<li>' + svgPath('M20 6L9 17l-5-5', 15) + '<span>幂等防重 + 退避重试，终态可查</span></li>' +
       '</ul></div>' +
-      '<pre class="auth-code mono">' + esc(curlDemo) + '</pre></div>' +
-      '<form class="card" style="padding:30px;justify-content:center" data-submit="auth">' +
-      '<div class="col g4"><h1 style="font-size:22px">' + (reg ? '注册账号' : '登录控制台') + '</h1>' +
-      '<span class="muted" style="font-size:13px">' + (reg ? '创建工作空间，马上开始 3 分钟企业微信接入' : '登录后进入控制台首页，管理通道、API Keys 与投递记录') + '</span></div>' +
+      '<div class="auth-code"><div class="wrap between center g8" style="margin-bottom:8px">' + termDots() + '<span class="mono" style="font-size:11px;color:#64748B">POST /v1/messages</span></div><pre class="mono" style="color:#E2E8F0;font-size:12px">' + esc(curlDemo) + '</pre></div></div>' +
+      '<form class="card spot auth-form" style="padding:32px;justify-content:center" data-submit="auth">' +
+      '<div class="col g4"><h1 style="font-size:23px">' + (reg ? '注册账号' : '登录控制台') + '</h1>' +
+      '<span class="muted" style="font-size:13px">' + (reg ? '创建工作空间，开始接入' : '管理通道、API Keys 与投递记录') + '</span></div>' +
       '<label class="col g6"><span class="lbl">邮箱</span><input class="inp" id="a-email" data-bind="auth.email" type="email" autocomplete="email" required placeholder="name@company.com" value="' + esc(a.email) + '"></label>' +
       '<label class="col g6"><span class="lbl">密码' + (reg ? '（至少 8 位）' : '') + '</span><input class="inp" id="a-pwd" data-bind="auth.password" type="password" autocomplete="' + (reg ? 'new-password' : 'current-password') + '" required minlength="8" placeholder="至少 8 位字符" value="' + esc(a.password) + '"></label>' +
       errBox(a.error) +
@@ -504,28 +882,56 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
       '</form></div></div></div>';
   }
 
+  function mobileTopbar() {
+    var badChannels = S.channels.filter(function (c) { return c.status !== 'active'; }).length;
+    var title = VIEW_TITLES[S.view] || 'WeCom Notify';
+    return '<header class="m-topbar">' +
+      '<div class="m-topbar-left">' +
+        '<button type="button" class="m-icon-btn" data-act="toggleNav" aria-label="' + (S.navOpen ? '关闭菜单' : '打开菜单') + '" aria-expanded="' + (S.navOpen ? 'true' : 'false') + '">' + svgPath('M4 7h16M4 12h16M4 17h16', 19) + '</button>' +
+        '<div class="m-topbar-title"><span class="logo" style="width:28px;height:28px;border-radius:8px">' + bell(15) + '</span><b>' + esc(title) + '</b>' + (S.channels.length ? '<span class="' + (badChannels ? 'dot-warn' : 'dot-live') + '" title="' + (badChannels ? badChannels + ' 条通道异常' : '通道正常') + '"></span>' : '') + '</div>' +
+      '</div>' +
+      '<div class="m-topbar-right"><a href="/" class="home-chip">首页 ↗</a></div>' +
+    '</header>';
+  }
+
+  function mobileTabbar() {
+    var pending = (S.msgs.counts.queued || 0) + (S.msgs.counts.sending || 0);
+    var badChannels = S.channels.filter(function (c) { return c.status !== 'active'; }).length;
+    var tabs = [
+      ['overview', '首页', 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', ''],
+      ['channels', '通道', 'M4 6h16M4 12h16M4 18h10', badChannels ? 'dot' : ''],
+      ['messages', '消息', 'M4 5h16v11H9l-5 4z', pending ? String(pending) : ''],
+      ['keys', 'Keys', 'M14.5 4a5.5 5.5 0 1 1-4.9 8L4 17.6V20h2.5l1-1H9v-1.5L10.6 16A5.5 5.5 0 0 1 14.5 4z', ''],
+      ['playground', '调试', 'M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14', '']
+    ];
+    return '<nav class="m-tabbar" aria-label="底部快捷导航">' + tabs.map(function (t) {
+      var badgeHtml = t[3] === 'dot' ? '<span class="m-tab-dot" aria-hidden="true"></span>' : (t[3] ? '<span class="m-tab-badge">' + t[3] + '</span>' : '');
+      return '<button type="button" class="m-tab' + (S.view === t[0] ? ' on' : '') + '" data-act="nav" data-id="' + t[0] + '">' + svgPath(t[2], 19) + '<span>' + t[1] + '</span>' + badgeHtml + '</button>';
+    }).join('') + '</nav>';
+  }
+
   function sidebar() {
     var pending = (S.msgs.counts.queued || 0) + (S.msgs.counts.sending || 0);
-    var activeKeys = S.keys.filter(function (k) { return keyState(k) === 'active'; }).length;
+    var ak = S.keys.filter(function (k) { return keyState(k) === 'active'; }).length;
     var badChannels = S.channels.filter(function (c) { return c.status !== 'active'; }).length;
     var defs = [
       ['overview', '控制台首页', 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', ''],
       ['onboarding', '接入向导', 'M12 5v14M5 12h14', ''],
       ['channels', '通道', 'M4 6h16M4 12h16M4 18h10', String(S.channels.length)],
       ['messages', '消息记录', 'M4 5h16v11H9l-5 4z', pending ? pending + ' 处理中' : ''],
-      ['keys', 'API Keys', 'M14.5 4a5.5 5.5 0 1 1-4.9 8L4 17.6V20h2.5l1-1H9v-1.5L10.6 16A5.5 5.5 0 0 1 14.5 4z', String(activeKeys)],
+      ['keys', 'API Keys', 'M14.5 4a5.5 5.5 0 1 1-4.9 8L4 17.6V20h2.5l1-1H9v-1.5L10.6 16A5.5 5.5 0 0 1 14.5 4z', String(ak)],
       ['playground', '发送调试', 'M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14', '']
     ];
     var email = S.me.user.email || 'U';
-    return '<aside>' +
-      '<div class="brand-row"><a href="/" class="brand-link" title="访问项目首页"><div class="logo">' + bell(17) + '</div><div class="col" style="gap:1px"><b style="font-size:14px;line-height:1.2;white-space:nowrap">WeCom Notify</b><span class="mono muted" style="font-size:11px">MIT 开源</span></div></a><a href="/" class="home-chip">项目首页</a></div>' +
-      '<div class="ws-card"><span class="muted" style="font-size:11.5px">当前工作空间</span><b style="font-size:13.5px">' + esc(S.me.tenant.name) + '</b>' +
+    return '<aside aria-label="主导航栏">' +
+      '<div class="brand-row"><a href="/" class="brand-link" title="访问项目首页"><div class="logo">' + bell(17) + '</div><div class="col" style="gap:1px"><b style="font-size:14.5px;line-height:1.2;white-space:nowrap;letter-spacing:-.02em">WeCom Notify</b><span class="mono muted" style="font-size:11px">MIT 开源</span></div></a><a href="/" class="home-chip">首页 ↗</a><button type="button" class="drawer-close" data-act="closeNav" aria-label="关闭菜单">' + svgPath('M6 6l12 12M18 6L6 18', 16) + '</button></div>' +
+      '<div class="ws-card"><span class="muted" style="font-size:11px;font-weight:700;letter-spacing:.03em">工作空间</span><b style="font-size:13.5px">' + esc(S.me.tenant.name) + '</b>' +
       '<span class="ws-status"><span class="' + (badChannels ? 'dot-warn' : 'dot-live') + '"></span>' + (S.channels.length === 0 ? '待接入通道' : badChannels ? badChannels + ' 条通道异常' : '所有通道正常') + '</span></div>' +
       '<nav class="col g4">' + defs.map(function (n) {
-        return '<button class="nav' + (S.view === n[0] ? ' on' : '') + '" data-act="nav" data-id="' + n[0] + '">' + svgPath(n[2], 17) + '<span>' + n[1] + '</span>' + (n[3] ? '<span class="nav-cnt">' + n[3] + '</span>' : '') + '</button>';
+        return '<button class="nav' + (S.view === n[0] ? ' on' : '') + '" data-act="nav" data-id="' + n[0] + '">' + svgPath(n[2], 17) + '<span>' + n[1] + '</span>' + (n[3] ? '<span class="nav-cnt mono">' + n[3] + '</span>' : '') + '</button>';
       }).join('') + '</nav>' +
-      '<div class="aside-foot"><div class="user-row"><span class="avatar">' + esc(email.slice(0, 1)) + '</span><span class="dim ell" style="font-size:12.5px;flex:1" title="' + esc(email) + '">' + esc(email) + '</span></div>' +
-      '<div class="wrap between center g8"><button class="link" data-act="logout" style="font-size:12.5px">退出登录</button><a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer" class="muted" style="font-size:12px">GitHub ↗</a></div></div></aside>';
+      '<div class="aside-foot"><div class="user-row"><span class="avatar">' + esc(email.slice(0, 1)) + '</span><span class="dim ell" style="font-size:12.5px;font-weight:600;flex:1" title="' + esc(email) + '">' + esc(email) + '</span></div>' +
+      '<div class="wrap between center g8" style="padding:0 4px"><button class="link" data-act="logout" style="font-size:12.5px">退出登录</button><a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer" class="muted" style="font-size:12px;font-weight:600">GitHub ↗</a></div></div></aside>';
   }
 
   // ---- console overview (控制台首页)
@@ -553,54 +959,54 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
     var c = S.msgs.counts || {};
     var activeCh = S.channels.filter(function (x) { return x.status === 'active'; });
     var badCh = S.channels.length - activeCh.length;
-    var activeKeys = S.keys.filter(function (k) { return keyState(k) === 'active'; });
-    var soonKeys = activeKeys.filter(function (k) { return k.expires_at && daysLeft(k.expires_at) <= 7; }).length;
+    var ak = S.keys.filter(function (k) { return keyState(k) === 'active'; });
+    var soonKeys = ak.filter(function (k) { return k.expires_at && daysLeft(k.expires_at) <= 7; }).length;
     var delivered = (c.sent || 0) + (c.partial || 0);
     var pending = (c.queued || 0) + (c.sending || 0);
     var failed = (c.failed || 0) + (c.dead || 0);
     var totalMsgs = Object.keys(c).reduce(function (a, k) { return a + c[k]; }, 0);
 
     var emptyGuide = S.channels.length === 0
-      ? '<div class="card" style="background:linear-gradient(135deg,#EFF6FF 0%,#FFFFFF 100%);border-color:#BFDBFE">' +
-        '<div class="wrap between center g16"><div class="col g6"><span class="pill" style="align-self:flex-start;background:#2563EB;color:#fff">新工作空间指引</span>' +
-        '<h2>还没有配置任何通知通道</h2><span class="dim">通过 4 步接入向导绑定企业微信自建应用，或直接添加一个群机器人 Webhook，3 分钟内就能完成测试发送。</span></div>' +
+      ? '<div class="card spot" style="background:linear-gradient(135deg,#EFF6FF 0%,#ECFDF5 100%);border-color:#BFDBFE">' +
+        '<div class="wrap between center g16"><div class="col g6"><span class="pill" style="align-self:flex-start;background:#2563EB;color:#fff">快速开始</span>' +
+        '<h2>尚未配置通知通道</h2><span class="dim" style="font-size:13px">3 分钟绑定企业微信应用或群机器人，即可推送至个人微信</span></div>' +
         '<div class="wrap g10"><button class="btn pri" data-act="newWizard">开始接入向导</button><button class="btn" data-act="navHook">添加群机器人</button></div></div></div>'
       : '';
 
     var chList = S.channels.slice(0, 4).map(function (ch) {
       var ok = ch.status === 'active';
-      return '<div class="wrap between center g12" style="padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2)">' +
-        '<div class="col g4" style="min-width:0"><div class="wrap center g8"><b style="font-size:14px">' + esc(ch.name) + '</b><span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--dim);font-size:11px">' + (ch.kind === 'wecom_app' ? '自建应用' : '群机器人') + '</span></div>' +
-        '<span class="mono muted" style="font-size:11.5px">' + esc(ch.id) + '</span></div>' +
-        '<div class="wrap center g8">' + (ok ? pill('#ECFDF5', '#065F46', '正常') : pill('#FEF2F2', '#991B1B', '凭据失效')) + '</div></div>';
-    }).join('') || '<div class="muted" style="padding:16px 0;font-size:13px">暂无通道，点击右上角「新建通道」立即接入。</div>';
+      return '<div class="ov-ch-item">' +
+        '<div class="col g4 ov-ch-main"><div class="wrap center g8"><span class="' + (ok ? 'dot-live' : 'dot-warn') + '"></span><b style="font-size:14px">' + esc(ch.name) + '</b><span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--dim);font-size:11px">' + (ch.kind === 'wecom_app' ? '自建应用' : '群机器人') + '</span></div>' +
+        '<span class="mono muted ov-ch-id">' + esc(ch.id) + '</span></div>' +
+        '<div class="wrap center g8" style="flex:none">' + (ok ? pill('#ECFDF5', '#065F46', '正常', true) : pill('#FEF2F2', '#991B1B', '凭据失效', true)) + '</div></div>';
+    }).join('') || '<div class="muted" style="padding:16px 0;font-size:13px">暂无通道，点击「新建通道」立即接入。</div>';
 
     var recent = S.msgs.items.slice(0, 6).map(function (m) {
-      return '<button class="row" style="grid-template-columns:82px minmax(0,1fr) auto;padding:11px 14px" data-act="viewMsg" data-id="' + m.id + '">' +
-        '<span class="mono muted" style="font-size:11.5px">' + fmt(m.created_at) + '</span>' +
-        '<span class="col" style="gap:2px;min-width:0"><span class="ell" style="font-weight:600;font-size:13px">' + esc(m.content) + '</span><span class="ell muted" style="font-size:11.5px">' + esc(m.channel_name) + ' → ' + esc(m.to.join(', ')) + '</span></span>' +
-        badge(m) + '</button>';
-    }).join('') || '<div class="muted" style="padding:28px 16px;text-align:center;font-size:13px">还没有发送过消息，去「发送调试」发第一条试试。</div>';
+      return '<button class="row ov-msg-row" data-act="viewMsg" data-id="' + m.id + '">' +
+        '<span class="mono muted msg-row-time" style="font-size:11.5px">' + fmt(m.created_at) + '</span>' +
+        '<span class="col msg-row-body" style="gap:2px;min-width:0"><span class="ell" style="font-weight:600;font-size:13px">' + esc(m.content) + '</span><span class="ell muted" style="font-size:11.5px">' + esc(m.channel_name) + ' → ' + esc(m.to.join(', ')) + '</span></span>' +
+        '<span class="msg-row-badge">' + badge(m) + '</span></button>';
+    }).join('') || '<div class="muted" style="padding:32px 16px;text-align:center;font-size:13px">暂无消息，去「发送调试」试发一条。</div>';
 
-    return '<div class="col g22">' +
-      '<div class="wrap end between g12">' +
-      '<div class="col g4"><h1>控制台首页</h1><span class="muted">工作空间「' + esc(S.me.tenant.name) + '」运行概览与快捷接入入口</span></div>' +
-      '<div class="wrap g8"><button class="btn" data-act="nav" data-id="playground">发送调试</button><button class="btn pri" data-act="newWizard">+ 新建通道（向导）</button></div></div>' +
+    return '<div class="col g20">' +
+      '<div class="wrap center between g12 page-head">' +
+      '<div class="wrap center g10"><h1>控制台首页</h1><span class="sub-badge">' + esc(S.me.tenant.name) + '</span></div>' +
+      '<div class="wrap g8 page-acts"><button class="btn" data-act="nav" data-id="playground">发送调试</button><button class="btn pri" data-act="newWizard">+ 新建通道（向导）</button></div></div>' +
       emptyGuide +
       '<div class="kpi-grid">' +
-      '<div class="kpi"><div class="kpi-lbl"><span>可用通道</span><button class="link" style="font-size:12px" data-act="nav" data-id="channels">管理</button></div><div class="kpi-val num">' + activeCh.length + ' <span class="muted" style="font-size:15px;font-weight:600">/ ' + S.channels.length + '</span></div><div class="kpi-sub">' + (badCh ? '<span style="color:var(--err);font-weight:600">' + badCh + ' 条凭据失效需验证</span>' : '通道状态健康') + '</div></div>' +
-      '<div class="kpi"><div class="kpi-lbl"><span>有效 API Keys</span><button class="link" style="font-size:12px" data-act="nav" data-id="keys">查看</button></div><div class="kpi-val num">' + activeKeys.length + '</div><div class="kpi-sub">' + (soonKeys ? '<span style="color:var(--warn-ink);font-weight:600">' + soonKeys + ' 把将在 7 天内过期</span>' : '总计 ' + S.keys.length + ' 把密钥') + '</div></div>' +
-      '<div class="kpi"><div class="kpi-lbl"><span>已送达消息</span><button class="link" style="font-size:12px" data-act="nav" data-id="messages">明细</button></div><div class="kpi-val num">' + delivered + '</div><div class="kpi-sub">' + ((c.partial || 0) ? '含部分送达 ' + c.partial + ' 条' : '累计总请求 ' + totalMsgs + ' 条') + '</div></div>' +
-      '<div class="kpi"><div class="kpi-lbl"><span>处理中 / 异常</span><button class="link" style="font-size:12px" data-act="nav" data-id="messages">排查</button></div><div class="kpi-val num">' + pending + ' <span class="muted" style="font-size:15px;font-weight:600">/ ' + failed + '</span></div><div class="kpi-sub">' + (failed ? '<span style="color:var(--err);font-weight:600">' + failed + ' 条发送失败可查看原因</span>' : '当前无异常积压') + '</div></div>' +
+      '<div class="kpi spot"><div class="kpi-top"><span class="kpi-ico ' + (badCh ? 'red' : 'green') + '">' + svgPath('M13 2L3 14h9l-1 8 10-12h-9l1-8z', 17) + '</span><button class="link" style="font-size:12px" data-act="nav" data-id="channels">管理 →</button></div><span class="kpi-lbl">可用通道</span><div class="kpi-val num">' + activeCh.length + ' <span class="muted" style="font-size:15px;font-weight:600">/ ' + S.channels.length + '</span></div><div class="kpi-sub">' + (badCh ? '<span style="color:var(--err);font-weight:700">' + badCh + ' 条需验证</span>' : '状态健康') + '</div></div>' +
+      '<div class="kpi spot"><div class="kpi-top"><span class="kpi-ico blue">' + svgPath('M14.5 4a5.5 5.5 0 1 1-4.9 8L4 17.6V20h2.5l1-1H9v-1.5L10.6 16A5.5 5.5 0 0 1 14.5 4z', 17) + '</span><button class="link" style="font-size:12px" data-act="nav" data-id="keys">查看 →</button></div><span class="kpi-lbl">有效 API Keys</span><div class="kpi-val num">' + ak.length + '</div><div class="kpi-sub">' + (soonKeys ? '<span style="color:var(--warn-ink);font-weight:700">' + soonKeys + ' 把 7 天内过期</span>' : '共 ' + S.keys.length + ' 把') + '</div></div>' +
+      '<div class="kpi spot"><div class="kpi-top"><span class="kpi-ico green">' + svgPath('M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3', 17) + '</span><button class="link" style="font-size:12px" data-act="nav" data-id="messages">明细 →</button></div><span class="kpi-lbl">已送达消息</span><div class="kpi-val num">' + delivered + '</div><div class="kpi-sub">' + ((c.partial || 0) ? '含部分送达 ' + c.partial + ' 条' : '累计 ' + totalMsgs + ' 条') + '</div></div>' +
+      '<div class="kpi spot"><div class="kpi-top"><span class="kpi-ico ' + (failed ? 'red' : 'slate') + '">' + svgPath('M12 8v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', 17) + '</span><button class="link" style="font-size:12px" data-act="nav" data-id="messages">排查 →</button></div><span class="kpi-lbl">处理中 / 异常</span><div class="kpi-val num">' + pending + ' <span class="muted" style="font-size:15px;font-weight:600">/ ' + failed + '</span></div><div class="kpi-sub">' + (failed ? '<span style="color:var(--err);font-weight:700">' + failed + ' 条失败</span>' : '无异常积压') + '</div></div>' +
       '</div>' +
       '<div class="ov-grid">' +
       '<div class="col g20">' +
-      '<div class="card" style="gap:14px"><div class="wrap between center g8"><h2>通道健康速览</h2><button class="link" data-act="nav" data-id="channels">查看全部 →</button></div><div class="col g10">' + chList + '</div></div>' +
-      '<div class="term col g12"><div class="wrap between center g10"><div class="col g2"><b style="color:#fff;font-size:14px">Agent 快捷调用命令</b><span style="font-size:12px;color:#94A3B8">替换 $WECOM_NOTIFY_KEY 后即可从任意脚本触发推送</span></div>' +
-      '<div class="wrap g8"><button class="btn xs dark-ghost" data-act="copy" data-id="ovcurl">' + copyBtnLabel('ovcurl', '复制 curl') + '</button><button class="btn xs dark-ghost" data-act="nav" data-id="playground">在调试台运行</button></div></div>' +
+      '<div class="card spot" style="gap:14px"><div class="wrap between center g8"><h2>通道健康速览</h2><button class="link" data-act="nav" data-id="channels">查看全部 →</button></div><div class="col g10">' + chList + '</div></div>' +
+      '<div class="term col g12"><div class="term-head"><div class="wrap center g10">' + termDots() + '<b style="color:#F8FAFC;font-size:13px">Agent 快捷调用</b></div>' +
+      '<div class="wrap g6"><button class="btn xs dark-ghost' + copyBtnCls('ovcurl') + '" data-act="copy" data-id="ovcurl">' + copyBtnLabel('ovcurl', '复制 curl') + '</button><button class="btn xs dark-ghost" data-act="nav" data-id="playground">去调试 →</button></div></div>' +
       '<pre class="mono" style="font-size:12.5px;color:#E2E8F0">' + esc(quickCurlText()) + '</pre></div>' +
       '</div>' +
-      '<div class="card" style="padding:0;overflow:hidden;gap:0"><div class="wrap between center g8" style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2>最近消息动态</h2><button class="link" data-act="nav" data-id="messages">全部记录 →</button></div>' +
+      '<div class="card spot" style="padding:0;overflow:hidden;gap:0"><div class="wrap between center g8" style="padding:18px 20px;border-bottom:1px solid var(--line)"><h2>最近消息动态</h2><button class="link" data-act="nav" data-id="messages">全部记录 →</button></div>' +
       '<div class="col">' + recent + '</div></div>' +
       '</div></div>';
   }
@@ -608,22 +1014,23 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
   // ---- onboarding wizard
   function onboarding() {
     var w = S.wiz, names = ['填写凭据', '选择接收人', '配置 Agent', '测试发送'];
+    var pct = w.wx === 'ok' ? 100 : ((w.step - 1) / 3) * 100;
     var steps = names.map(function (t, i) {
       var n = i + 1, done = w.step > n || (n === 4 && w.wx === 'ok'), cur = w.step === n && !done;
-      return '<div class="step' + (cur ? ' cur' : '') + (done ? ' done' : '') + '"><div class="dot">' + (done ? '✓' : n) + '</div><div class="col" style="gap:1px"><span class="muted" style="font-size:11.5px">第 ' + n + ' 步</span><b style="font-size:13.5px">' + t + '</b></div></div>';
+      return '<div class="step' + (cur ? ' cur' : '') + (done ? ' done' : '') + '"><div class="dot">' + (done ? '✓' : n) + '</div><div class="col" style="gap:1px"><span class="muted step-sub" style="font-size:11px;font-weight:700">STEP 0' + n + '</span><b style="font-size:13.5px">' + t + '</b></div></div>';
     }).join('');
     var body = [null, step1, step2, step3, step4][w.step]();
     return '<div class="col g20">' +
-      '<div class="wrap end between g12"><div class="col g4"><h1>接入向导</h1><span class="muted">把企业微信自建应用接进来，3 分钟内在个人微信里收到第一条测试消息</span></div>' +
+      '<div class="wrap center between g12 page-head"><div class="wrap center g10"><h1>接入向导</h1><span class="sub-badge">约 3 分钟</span></div>' +
       (S.channels.length ? '<button class="btn sm" data-act="nav" data-id="overview">跳过，进入控制台首页</button>' : '') + '</div>' +
-      '<div class="stepper">' + steps + '</div>' +
+      '<div class="stepper"><div class="stepper-rail" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' + steps + '</div>' +
       body + '</div>';
   }
 
   function helpField(key, label, id, inner, help, href, act) {
     var open = S.wiz.help === key;
     return '<div class="col g6"><div class="wrap between center"><label for="' + id + '" class="lbl">' + label + '</label><button class="link" type="button" data-act="help" data-id="' + key + '" style="font-size:12.5px">' + (open ? '收起说明' : '在哪找？') + '</button></div>' + inner +
-      (open ? '<span class="hint">' + help + (href ? ' <a href="' + href + '" target="_blank" rel="noopener noreferrer">' + act + ' ↗</a>' : '') + '</span>' : '') + '</div>';
+      (open ? '<span class="hint panel-pop">' + help + (href ? ' <a href="' + href + '" target="_blank" rel="noopener noreferrer">' + act + ' ↗</a>' : '') + '</span>' : '') + '</div>';
   }
 
   var ADMIN = 'https://work.weixin.qq.com/wework_admin/frame';
@@ -650,21 +1057,20 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
   function guideBox() {
     var w = S.wiz, hot = w.error && ERR_STEP[w.error.code];
     var head = '<div class="guide-head">' +
-      '<div class="wrap center g12"><div class="guide-ico">' + svgPath('M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253', 18) + '</div>' +
-      '<div class="col g2"><b style="font-size:14.5px">第一次接入？这 5 步就能拿到要填的 3 个值</b><span class="muted" style="font-size:12.5px">都在同一个企业微信管理后台里，跟着点一遍大约 3 分钟</span></div></div>' +
+      '<div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0"><div class="guide-ico">' + svgPath('M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253', 18) + '</div>' +
+      '<div class="col g2" style="min-width:0;flex:1"><b style="font-size:14.5px">企业微信后台 5 步拿凭据</b><span class="muted" style="font-size:12px">首次接入跟着点一遍即可</span></div></div>' +
       '<button class="btn sm" type="button" data-act="guide">' + (w.guide ? '收起指南' : '展开指南') + '</button></div>';
     if (!w.guide) return '<div class="guide">' + head + '</div>';
     var list = GUIDE.map(function (s, i) {
       var n = i + 1, isHot = hot === n;
       return '<li class="gstep' + (isHot ? ' hot' : '') + '"><span class="gnum">' + n + '</span><div class="col g4">' +
-        '<div class="wrap center g8"><b style="font-weight:600">' + s.t + '</b>' + (isHot ? pill('#FEF2F2', '#991B1B', '报错大概率卡在这') : '') + '</div>' +
+        '<div class="wrap center g8"><b style="font-weight:700">' + s.t + '</b>' + (isHot ? pill('#FEF2F2', '#991B1B', '报错大概率卡在这') : '') + '</div>' +
         '<span class="dim" style="font-size:13px">' + s.d + '</span>' +
         (s.note ? '<div class="perm-note">' + s.note + '</div>' : '') +
         '<a href="' + s.href + '" target="_blank" rel="noopener noreferrer" class="link" style="align-self:flex-start;font-size:12.5px">' + s.act + ' ↗</a>' +
         '</div></li>';
     }).join('');
-    return '<div class="guide">' + head + '<ol class="gsteps">' + list + '</ol>' +
-      '<div style="border-top:1px solid var(--line);padding-top:10px;font-size:12.5px;color:var(--muted)">把拿到的 3 个值填在下方卡片里，点「验证并保存」——平台会立刻用 Secret 换一次 token，哪个值不对会当场指出来。</div></div>';
+    return '<div class="guide">' + head + '<ol class="gsteps panel-pop">' + list + '</ol></div>';
   }
 
   function step1() {
@@ -674,21 +1080,21 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
       '<button type="button" class="inp-act" data-act="toggleWizSecret">' + (w.showSecret ? '隐藏' : '显示') + '</button></div>';
 
     return '<div class="col g18">' + guideBox() +
-      '<form class="card" style="gap:20px" data-submit="createChannel">' +
+      '<form class="card spot" style="gap:20px" data-submit="createChannel">' +
       '<div class="wrap between center g12" style="border-bottom:1px solid var(--line);padding-bottom:14px">' +
-      '<div class="col g2"><h2>填写企业微信应用凭据</h2><span class="muted" style="font-size:12.5px">保存时将实时校验企业可信 IP 与应用可见范围</span></div>' +
-      pill('#ECFDF5', '#065F46', 'AES-256-GCM 加密保存') + '</div>' +
+      '<h2>填写企业微信应用凭据</h2>' +
+      pill('#ECFDF5', '#065F46', 'AES-256-GCM 加密保存', true) + '</div>' +
       '<div class="form-grid2">' +
       helpField('corp', '企业 ID（corpid）', 'w-corp', '<input id="w-corp" data-bind="wiz.corpid" class="inp mono" required value="' + esc(w.corpid) + '" placeholder="ww 开头，如 ww0123456789abcdef">', '我的企业 → 企业信息，页面最底部的「企业ID」', ADMIN + '#profile', '去我的企业') +
       helpField('agent', 'AgentId', 'w-agent', '<input id="w-agent" data-bind="wiz.agent_id" class="inp mono" required inputmode="numeric" value="' + esc(w.agent_id) + '" placeholder="纯数字，如 1000002">', '应用管理 → 打开该应用，页面上方的「AgentId」', ADMIN + '#apps', '去我的应用') +
       helpField('secret', '应用 Secret', 'w-secret', secretField, '应用管理 → 打开该应用 → Secret「查看」，会发到你手机的企业微信 App。平台用 AES-256-GCM 加密保存', ADMIN + '#apps', '去我的应用') +
-      '<div class="col g6"><label for="w-name" class="lbl">通道名称（可选）</label><input id="w-name" data-bind="wiz.name" class="inp" value="' + esc(w.name) + '" placeholder="默认使用应用名"><span class="muted" style="font-size:12px">留空则自动读取企业微信里的应用名称</span></div>' +
+      '<div class="col g6"><label for="w-name" class="lbl">通道名称（可选）</label><input id="w-name" data-bind="wiz.name" class="inp" value="' + esc(w.name) + '" placeholder="留空自动使用应用名"></div>' +
       '</div>' +
-      (w.busy ? '<div class="box info">正在用 Secret 换取 access_token，并读取应用可见范围…</div>' : '') +
+      (w.busy ? '<div class="box info">正在换取 access_token 并校验可信 IP…</div>' : '') +
       errBox(w.error) + backToGuide +
-      '<div class="wrap between center g12" style="border-top:1px solid var(--line);padding-top:18px">' +
-      '<span class="muted" style="font-size:12.5px">' + (w.guide ? '找不到按钮或提示无权限？见上方第 3 步说明' : '按钮是灰的建不了应用？<button class="link" type="button" data-act="guideOpen" style="font-size:12.5px">点此看管理员权限说明</button>') + '</span>' +
-      '<button class="btn pri" type="submit"' + (w.busy ? ' disabled' : '') + '>验证并保存</button></div>' +
+      '<div class="wrap between center g12 page-head" style="border-top:1px solid var(--line);padding-top:16px">' +
+      '<span class="muted" style="font-size:12.5px">' + (w.guide ? '无权限建应用？见上方第 3 步' : '建不了应用？<button class="link" type="button" data-act="guideOpen" style="font-size:12.5px">看权限说明</button>') + '</span>' +
+      '<button class="btn pri pg-submit" type="submit"' + (w.busy ? ' disabled' : '') + '>验证并保存</button></div>' +
       '</form></div>';
   }
 
@@ -698,16 +1104,16 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
       var checked = !!w.sel[u.userid];
       return '<label class="member" style="background:' + (checked ? '#EFF6FF' : '#fff') + '"><input type="checkbox" data-change="toggleUser" data-id="' + esc(u.userid) + '"' + (checked ? ' checked' : '') + '>' +
         '<span class="m-av">' + esc((u.name || u.userid).slice(0, 1)) + '</span>' +
-        '<b style="font-weight:600;min-width:72px">' + esc(u.name) + '</b><span class="mono dim" style="font-size:13px;flex:1">' + esc(u.userid) + '</span></label>';
-    }).join('') || '<div class="muted" style="padding:20px">没有读到成员，可以在下方直接填 userid</div>';
+        '<span class="member-info"><b style="font-weight:600;min-width:72px">' + esc(u.name) + '</b><span class="mono dim ell" style="font-size:13px;flex:1;max-width:100%">' + esc(u.userid) + '</span></span></label>';
+    }).join('') || '<div class="muted" style="padding:20px">没有读到成员，可在下方直接填 userid</div>';
     var n = selected().length;
-    return '<div class="card"><div class="box ok col g4"><b style="color:#065F46">连接成功：应用「' + esc(c.app_name || c.name) + '」</b><span>可见范围：' + c.scope.departments + ' 个部门、' + c.scope.users + ' 名直接成员。Secret 已加密保存。</span></div>' +
-      '<div class="wrap between end g12"><div class="col g4"><h2>谁来接收测试消息？</h2><span class="muted">成员来自该应用的可见范围。少了人？去后台把这个应用的范围加上 <a class="link" href="' + ADMIN + '#apps" target="_blank" rel="noopener noreferrer" style="font-size:13px">改可见范围 ↗</a></span></div>' +
-      (w.users.length ? '<div class="wrap g8"><button type="button" class="btn xs" data-act="selAllUsers">全选</button><button type="button" class="btn xs" data-act="clearUsers">清空</button></div>' : '') + '</div>' +
+    return '<div class="card spot"><div class="box ok col g4"><b style="color:#065F46">连接成功：应用「' + esc(c.app_name || c.name) + '」</b><span>可见范围：' + c.scope.departments + ' 个部门、' + c.scope.users + ' 名直接成员。Secret 已加密保存。</span></div>' +
+      '<div class="wrap between center g12"><div class="wrap center g10"><h2>选择接收人</h2><a class="link" href="' + ADMIN + '#apps" target="_blank" rel="noopener noreferrer" style="font-size:12.5px">改可见范围 ↗</a></div>' +
+      (w.users.length ? '<div class="wrap g6"><button type="button" class="btn xs" data-act="selAllUsers">全选</button><button type="button" class="btn xs" data-act="clearUsers">清空</button></div>' : '') + '</div>' +
       (w.usersWarning ? '<div class="box warn">' + esc(w.usersWarning) + '</div>' : '') +
-      '<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:360px;overflow-y:auto">' + list + '</div>' +
+      '<div style="border:1px solid var(--line);border-radius:13px;overflow:hidden;max-height:360px;overflow-y:auto">' + list + '</div>' +
       '<label class="col g6"><span class="lbl">其他 userid（逗号分隔）</span><input class="inp mono" id="w-extra" data-bind="wiz.extra" placeholder="例如：ZhangSan, @all" value="' + esc(w.extra) + '"></label>' +
-      '<div class="wrap between center g12" style="border-top:1px solid var(--line);padding-top:18px"><span class="dim">已选 <b>' + n + '</b> 人</span><button class="btn pri" data-act="wizKey"' + (n ? '' : ' disabled') + '>下一步：生成 API Key</button></div></div>';
+      '<div class="wrap between center g12 page-head" style="border-top:1px solid var(--line);padding-top:16px"><span class="dim">已选 <b>' + n + '</b> 人</span><button class="btn pri pg-submit" data-act="wizKey"' + (n ? '' : ' disabled') + '>下一步：生成 API Key</button></div></div>';
   }
 
   function selected() {
@@ -749,114 +1155,115 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
 
   function step3() {
     var w = S.wiz;
-    var manualBlock = '<div class="col g12" style="border-top:1px solid var(--line);padding-top:12px">' +
-      '<div class="wrap between center g10" style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px">' +
-        '<span class="mono" style="flex:1 1 280px;font-size:13.5px;word-break:break-all">' + esc(w.key.api_key) + '</span>' +
-        '<button type="button" class="btn xs" data-act="copy" data-id="wizkey">' + copyBtnLabel('wizkey', '复制 Key') + '</button>' +
+    var manualBlock = '<div class="col g12 panel-pop" style="border-top:1px solid var(--line);padding-top:12px">' +
+      '<div class="wrap between center g10" style="background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 14px">' +
+        '<span class="mono" style="flex:1 1 180px;min-width:0;font-size:13px;word-break:break-all">' + esc(w.key.api_key) + '</span>' +
+        '<button type="button" class="btn xs' + copyBtnCls('wizkey') + '" data-act="copy" data-id="wizkey">' + copyBtnLabel('wizkey', '复制 Key') + '</button>' +
       '</div>' +
       '<div class="col g6"><div class="wrap between center"><span class="lbl">.env 片段</span><div class="wrap g12">' +
         '<button type="button" class="link" data-act="copy" data-id="wizenv">' + copyBtnLabel('wizenv', '复制 .env') + '</button>' +
         '<button type="button" class="link" data-act="dlEnv">下载 .env</button>' +
       '</div></div>' +
-      '<pre class="mono" style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px">' + esc(envText()) + '</pre></div>' +
+      '<pre class="mono" style="background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-size:12.5px">' + esc(envText()) + '</pre></div>' +
     '</div>';
-    return '<div class="card">' +
-      '<div class="col g4"><h2>把下面这段配置发给你的 Agent</h2><span class="muted">Agent 收到后会自动保存环境变量，并立即发一条测试消息校验链路</span></div>' +
-      '<div class="box warn" style="font-weight:600">API Key 只显示这一次（平台仅保存 sha256 哈希）。请现在复制发给你的 Agent，或展开下方手动备份。</div>' +
-      '<div class="hint">① 点击「复制并发给 Agent」 → ② 直接粘贴发给你的 Agent（Claude Code / Cursor / OpenClaw 等） → ③ 等 Agent 回报测通后查收个人微信</div>' +
+    return '<div class="card spot">' +
+      '<div class="wrap between center g10"><h2>把下面这段配置发给你的 Agent</h2>' + pill('#FFFBEB', '#92400E', 'Key 仅显示一次') + '</div>' +
       '<div class="term col g12">' +
-        '<div class="wrap between center g10">' +
-          '<div class="wrap center g8"><b style="color:#fff;font-size:14px">发给 Agent 的配置与校验指令</b><span class="pill" style="background:rgba(37,99,235,.28);color:#93C5FD;border:1px solid rgba(147,197,253,.3)">含环境变量 + 测试校验</span></div>' +
+        '<div class="term-head">' +
+          '<div class="wrap center g10">' + termDots() + '<b style="color:#fff;font-size:13.5px">Agent 配置与校验指令</b></div>' +
           '<button type="button" class="btn sm pri" data-act="copy" data-id="wizagent">' + copyBtnLabel('wizagent', '复制并发给 Agent') + '</button>' +
         '</div>' +
         '<pre class="mono" style="color:#E2E8F0;font-size:12.5px;overflow-x:auto">' + esc(agentPromptText()) + '</pre>' +
       '</div>' +
-      '<div class="col g12" style="border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:12px 16px">' +
-        '<div class="wrap between center g8"><span class="dim" style="font-size:13px">需要手动配置或备份？查看单独的 API Key 与 .env 片段</span><button type="button" class="btn xs" data-act="toggleManual">' + (w.showManual ? '收起' : '展开备份') + '</button></div>' +
+      '<div class="col g12" style="border:1px solid var(--line);border-radius:13px;background:var(--surface-2);padding:12px 15px">' +
+        '<div class="wrap between center g8"><span class="dim" style="font-size:13px">手动配置或备份 Key / .env</span><button type="button" class="btn xs" data-act="toggleManual">' + (w.showManual ? '收起' : '展开备份') + '</button></div>' +
         (w.showManual ? manualBlock : '') +
       '</div>' +
-      '<label class="wrap center g12" style="cursor:pointer;min-height:44px;padding:0 14px;border:1px solid ' + (w.keySaved ? 'var(--pri-bd)' : 'var(--line)') + ';background:' + (w.keySaved ? 'var(--pri-soft)' : 'var(--surface-2)') + ';border-radius:10px">' +
-      '<input type="checkbox" data-change="keySaved"' + (w.keySaved ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:var(--pri)"><span style="font-weight:600">我已复制发给 Agent，或已妥善保存 Key</span></label>' +
-      '<div class="wrap between center g12" style="border-top:1px solid var(--line);padding-top:18px">' +
-        '<span class="muted" style="font-size:12.5px">若你的 Agent 已测通且微信收到消息，可直接完成接入</span>' +
-        '<div class="wrap g10" style="margin-left:auto"><button type="button" class="btn" data-act="nav" data-id="overview"' + (w.keySaved ? '' : ' disabled') + '>已在 Agent 测通，进入首页</button><button type="button" class="btn pri" data-act="wizStep" data-id="4"' + (w.keySaved ? '' : ' disabled') + '>下一步：发送测试消息</button></div>' +
+      '<label class="wrap center g12" style="cursor:pointer;min-height:44px;padding:9px 14px;border:1px solid ' + (w.keySaved ? 'var(--pri-bd)' : 'var(--line)') + ';background:' + (w.keySaved ? 'var(--pri-soft)' : 'var(--surface-2)') + ';border-radius:11px;transition:all .18s">' +
+      '<input type="checkbox" data-change="keySaved"' + (w.keySaved ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:var(--pri);flex:none"><span style="font-weight:600;flex:1;min-width:0">我已复制发给 Agent，或已妥善保存 Key</span></label>' +
+      '<div class="wrap between center g12 page-head" style="border-top:1px solid var(--line);padding-top:16px">' +
+        '<div class="wrap g10 wiz-actions" style="margin-left:auto"><button type="button" class="btn" data-act="nav" data-id="overview"' + (w.keySaved ? '' : ' disabled') + '>已在 Agent 测通，进入首页</button><button type="button" class="btn pri" data-act="wizStep" data-id="4"' + (w.keySaved ? '' : ' disabled') + '>下一步：发送测试消息</button></div>' +
       '</div></div>';
   }
 
   function step4() {
     var w = S.wiz, t = w.test;
     var lvl = !t ? 0 : t.status === 'queued' ? 1 : t.status === 'sending' ? 2 : 3, done = lvl >= 3;
-    function stage(on, title, sub) {
-      return '<div class="wrap g12" style="align-items:flex-start"><div style="width:22px;height:22px;border-radius:50%;flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;background:' + (on ? 'var(--pri)' : '#fff') + ';border:2px solid ' + (on ? 'var(--pri)' : 'var(--line-strong)') + '">' + (on ? '✓' : '') + '</div>' +
-        '<div class="col"><b style="font-weight:600;color:' + (on ? 'var(--ink)' : 'var(--muted)') + '">' + title + '</b><span class="mono muted" style="font-size:12px">' + esc(sub) + '</span></div></div>';
+    var bad = done && (t.status === 'failed' || t.status === 'dead');
+    function stage(on, cls, title, sub) {
+      return '<div class="pipe-item' + (on ? ' ' + cls : '') + '"><div class="pipe-dot">' + (on ? (cls === 'bad' ? '!' : '✓') : '') + '</div>' +
+        '<div class="col" style="min-width:0;flex:1"><b style="font-weight:700;color:' + (on ? 'var(--ink)' : 'var(--muted)') + '">' + title + '</b><span class="mono muted" style="font-size:12px;overflow-wrap:anywhere">' + esc(sub) + '</span></div></div>';
     }
-    var progress = !t ? '<div class="hint">点击左侧「发送测试消息」后，这里会实时追踪入队、Worker 发送与企业微信回执。</div>' :
-      '<div class="col g16">' + stage(lvl >= 1, '已入队', '202 · ' + t.id) + stage(lvl >= 2, 'Worker 发送中', '取 access_token → message/send · 第 ' + (t.attempt || 1) + ' 次') +
-      stage(lvl >= 3, t.status === 'failed' || t.status === 'dead' ? '发送失败' : t.status === 'partial' ? '部分送达' : '企业微信已受理', t.wecom_msgid ? 'msgid ' + t.wecom_msgid : (t.error ? t.error.code : '等待返回')) + '</div>' +
+    var progress = !t ? '<div class="hint">点击「发送测试消息」实时追踪入队、发送与企业微信回执。</div>' :
+      '<div class="live-pipe">' +
+      stage(lvl >= 1, 'lit', '已入队', '202 · ' + t.id) +
+      stage(lvl >= 2, 'lit', 'Worker 发送中', 'token 复用 → message/send · 第 ' + (t.attempt || 1) + ' 次') +
+      stage(lvl >= 3, bad ? 'bad' : 'ok', bad ? '发送失败' : t.status === 'partial' ? '部分送达' : '企业微信已受理', t.wecom_msgid ? 'msgid ' + t.wecom_msgid : (t.error ? t.error.code : '等待返回')) +
+      '</div>' +
       (t.error && done ? errBox({ code: t.error.code, message: t.error.message, fix: t.error.fix, detail: { errcode: t.error.errcode } }) : '');
     var ok = done && (t.status === 'sent' || t.status === 'partial');
     var wx = '';
-    if (ok && !w.wx) wx = '<div class="col g12" style="border-top:1px solid var(--line);padding-top:16px"><b style="font-size:15.5px">去个人微信看看</b><span class="dim">企业微信通道已受理。打开手机上的个人微信（微信里的企业通知会话），应该就能看到这条消息。</span><div class="wrap g10"><button class="btn pri" data-act="wx" data-id="ok">收到了</button><button class="btn" data-act="wx" data-id="no">没收到</button></div></div>';
-    if (ok && w.wx === 'no') wx = '<div class="col g10" style="border-top:1px solid var(--line);padding-top:16px"><b>按顺序检查这三项（最常见的是第 1 项）</b><span class="dim">1. 手机企业微信 → 我 → 设置 → 新消息通知 → 关闭「仅在企业微信中接收消息」</span><span class="dim">2. 管理后台 → 微信插件：接收人已用微信扫码关注</span><span class="dim">3. 应用的可见范围包含这些接收人</span><div class="wrap g10"><button class="btn" data-act="testSend">改好了，重新发送</button><button class="btn pri" data-act="wx" data-id="ok">现在收到了</button></div></div>';
-    if (w.wx === 'ok') wx = '<div class="col g12" style="border-top:1px solid var(--line);padding-top:16px"><b style="font-size:16px;color:var(--ok-ink)">✓ 接入完成</b><span class="dim">之后任何 Agent 带上这个 Key 发一条 POST 请求，结果就能直接推到这些人的个人微信。</span><div class="wrap g10"><button class="btn pri" data-act="nav" data-id="playground">去发送调试，看 Agent 怎么调用</button><button class="btn" data-act="viewMsg" data-id="' + t.id + '">查看这条消息记录</button><button class="btn" data-act="nav" data-id="overview">回到控制台首页</button></div></div>';
-    return '<div class="grid2"><div class="card" style="gap:16px"><h2>发一条真实的测试消息</h2><label class="col g6"><span class="lbl">消息内容</span><textarea class="inp" id="w-content" data-bind="wiz.content" rows="4">' + esc(w.content) + '</textarea></label>' +
-      '<div class="col g6"><span class="lbl">接收人</span><div class="wrap g6">' + selected().map(function (u) { return '<span class="pill mono" style="background:var(--surface-3);color:var(--ink)">' + esc(u) + '</span>'; }).join('') + '</div></div>' + errBox(w.testError) +
-      '<button class="btn pri" data-act="testSend" style="align-self:flex-start"' + (t && !done ? ' disabled' : '') + '>' + (!t ? '发送测试消息' : done ? '再发一条' : '发送中…') + '</button></div>' +
-      '<div class="card"><h2>发送进度</h2>' + progress + wx + '</div></div>';
+    if (ok && !w.wx) wx = '<div class="col g12 panel-pop" style="border-top:1px solid var(--line);padding-top:16px"><b style="font-size:15.5px">去个人微信看看</b><span class="dim">打开手机个人微信，查看是否已弹出通知。</span><div class="wrap g10"><button class="btn pri" data-act="wx" data-id="ok">收到了</button><button class="btn" data-act="wx" data-id="no">没收到</button></div></div>';
+    if (ok && w.wx === 'no') wx = '<div class="col g10 panel-pop" style="border-top:1px solid var(--line);padding-top:16px"><b>按顺序排查（最常见第 1 项）</b><span class="dim">1. 手机企业微信 → 我 → 设置 → 新消息通知 → 关闭「仅在企业微信中接收消息」</span><span class="dim">2. 管理后台 → 微信插件：接收人已用微信扫码关注</span><span class="dim">3. 应用可见范围包含这些接收人</span><div class="wrap g10"><button class="btn" data-act="testSend">改好了，重新发送</button><button class="btn pri" data-act="wx" data-id="ok">现在收到了</button></div></div>';
+    if (w.wx === 'ok') wx = '<div class="col g12 panel-pop" style="border-top:1px solid var(--line);padding-top:16px"><b style="font-size:16px;color:var(--ok-ink)">✓ 接入完成</b><div class="wrap g10 wiz-actions"><button class="btn pri" data-act="nav" data-id="playground">去发送调试，看 Agent 怎么调用</button><button class="btn" data-act="viewMsg" data-id="' + t.id + '">查看消息记录</button><button class="btn" data-act="nav" data-id="overview">控制台首页</button></div></div>';
+    return '<div class="grid2"><div class="card spot" style="gap:16px"><h2>发一条测试消息</h2><label class="col g6"><span class="lbl">消息内容</span><textarea class="inp" id="w-content" data-bind="wiz.content" rows="4">' + esc(w.content) + '</textarea></label>' +
+      '<div class="col g6"><span class="lbl">接收人</span><div class="wrap g6">' + selected().map(function (u) { return '<span class="pill mono" style="background:var(--pri-soft);color:var(--pri);border:1px solid var(--pri-bd)">' + esc(u) + '</span>'; }).join('') + '</div></div>' + errBox(w.testError) +
+      '<button class="btn pri pg-submit" data-act="testSend" style="align-self:flex-start"' + (t && !done ? ' disabled' : '') + '>' + (!t ? '发送测试消息' : done ? '再发一条' : '发送中…') + '</button></div>' +
+      '<div class="card spot"><h2>发送进度</h2>' + progress + wx + '</div></div>';
   }
 
   // ---- channels
   function channelsView() {
-    var cols = 'grid-template-columns:minmax(0,1.45fr) 76px minmax(0,1.35fr) 114px 76px 80px 186px';
     var rows = S.channels.map(function (c) {
-      var b = c.status === 'active' ? pill('#ECFDF5', '#065F46', '正常') : pill('#FEF2F2', '#991B1B', '凭据失效');
+      var b = c.status === 'active' ? pill('#ECFDF5', '#065F46', '正常', true) : pill('#FEF2F2', '#991B1B', '凭据失效', true);
       var scope = c.kind === 'wecom_app' ? c.scope.departments + ' 个部门 · ' + c.scope.users + ' 人' : '群内成员';
       var ident = c.kind === 'wecom_app' ? esc(c.corpid) + ' / ' + esc(c.agent_id) : 'webhook ···';
       var act = '';
       if (S.delAsk === c.id) act = '<button class="btn sm danger" data-act="delCh" data-id="' + c.id + '">确认删除</button><button class="btn sm" data-act="delCancel">取消</button>';
       else act = (c.kind === 'wecom_app' ? '<button class="btn sm" data-act="verifyOpen" data-id="' + c.id + '"' + (S.busyCh === c.id ? ' disabled' : '') + '>' + (S.busyCh === c.id ? '验证中…' : '重新验证') + '</button>' : '') + '<button class="btn sm danger" data-act="delAsk" data-id="' + c.id + '">删除</button>';
       var extra = '';
-      if (S.verifyFor === c.id) extra = '<div class="wrap g8 center" style="grid-column:1/-1;padding-top:8px"><input class="inp mono" id="v-secret" data-bind="verifySecret" type="password" placeholder="Secret 重置过就填新值，没变留空" style="flex:1;min-width:240px"><button class="btn sm pri" data-act="verifyGo" data-id="' + c.id + '">验证</button><button class="btn sm" data-act="verifyClose">取消</button></div>';
-      return '<div class="td" style="' + cols + ';align-items:start"><div class="col g4"><b>' + esc(c.name) + '</b><div class="wrap center g6"><span class="mono muted" style="font-size:11px">' + c.id + '</span><button type="button" class="link" style="font-size:11px" data-act="copyVal" data-id="ch-' + c.id + '" data-val="' + esc(c.id) + '">' + (S.copied === 'ch-' + c.id ? '已复制' : '复制 ID') + '</button></div>' + (c.error ? '<span style="font-size:12px;color:var(--err-ink)">' + esc(c.error.message) + '：' + esc(c.error.fix) + '</span>' : '') + '</div>' +
-        '<span class="dim">' + (c.kind === 'wecom_app' ? '自建应用' : '群机器人') + '</span><span class="mono dim" style="font-size:12.5px">' + ident + '</span><span class="dim">' + scope + '</span><span>' + b + '</span><span class="muted" style="font-size:12.5px">' + ago(c.last_verified_at || c.created_at) + '</span><div class="wrap g6" style="justify-content:flex-end">' + act + '</div>' + extra + '</div>';
-    }).join('') || '<div class="muted" style="padding:36px;text-align:center">还没有通道，点「新建通道」或「添加群机器人」开始接入</div>';
+      if (S.verifyFor === c.id) extra = '<div class="wrap g8 center cell-extra panel-pop"><input class="inp mono" id="v-secret" data-bind="verifySecret" type="password" placeholder="Secret 重置过就填新值，没变留空" style="flex:1 1 200px;min-width:0"><button class="btn sm pri" data-act="verifyGo" data-id="' + c.id + '">验证</button><button class="btn sm" data-act="verifyClose">取消</button></div>';
+      return '<div class="td ch-grid"><div class="col g4 cell-head"><b style="font-size:14px">' + esc(c.name) + '</b><div style="display:flex;align-items:center;gap:6px;min-width:0"><span class="mono muted ov-ch-id" style="font-size:11px;min-width:0" title="' + esc(c.id) + '">' + c.id + '</span><button type="button" class="link" style="font-size:11px;flex:none" data-act="copyVal" data-id="ch-' + c.id + '" data-val="' + esc(c.id) + '">' + (S.copied === 'ch-' + c.id ? '已复制 ✓' : '复制 ID') + '</button></div>' + (c.error ? '<span style="font-size:12px;color:var(--err-ink)">' + esc(c.error.message) + '：' + esc(c.error.fix) + '</span>' : '') + '</div>' +
+        '<span class="dim cell-kv" data-label="类型">' + (c.kind === 'wecom_app' ? '自建应用' : '群机器人') + '</span><span class="mono dim cell-kv cell-wide" data-label="标识" style="font-size:12.5px">' + ident + '</span><span class="dim cell-kv" data-label="接收范围">' + scope + '</span><span class="cell-status">' + b + '</span><span class="muted cell-kv" data-label="最后验证" style="font-size:12.5px">' + ago(c.last_verified_at || c.created_at) + '</span><div class="wrap g6 cell-act">' + act + '</div>' + extra + '</div>';
+    }).join('') || '<div class="muted empty-tbl" style="padding:36px;text-align:center">暂无通道，点「新建通道」或「添加群机器人」</div>';
     var h = S.hook;
-    var hookForm = h.open ? '<form class="card" style="padding:22px;gap:14px" data-submit="createHook"><h2>添加群机器人</h2><div class="form-grid2"><label class="col g6"><span class="lbl">名称</span><input class="inp" id="h-name" data-bind="hook.name" value="' + esc(h.name) + '" placeholder="如：运维告警群"></label><label class="col g6"><span class="lbl">Webhook 地址</span><input class="inp mono" id="h-url" data-bind="hook.url" required value="' + esc(h.url) + '" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…"></label></div>' +
-      '<div class="hint"><b>怎么拿到这个地址</b><br>电脑版企业微信 → 打开要接收通知的群 → 右上角「···」→「群机器人」→「添加机器人」→ 起个名字 → 复制 Webhook 地址（<span class="mono" style="word-break:break-all">https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…</span>）。<br>' +
-      '· 手机端：群设置 → 群机器人，能看到同一个地址<br>· 机器人只能发到它所在的群，换群要重新加一次<br>· 群机器人不需要 corpid / Secret，填地址就能发</div>' + errBox(h.error) + '<div class="wrap g10"><button class="btn pri" type="submit"' + (h.busy ? ' disabled' : '') + '>保存</button><button class="btn" type="button" data-act="hookClose">取消</button></div></form>' : '';
-    return '<div class="col g20"><div class="wrap end between g12"><div class="col g4"><h1>通道</h1><span class="muted">每条通道绑定一个企业微信自建应用或群机器人，凭据失效会第一时间标出</span></div><div class="wrap g8"><button class="btn" data-act="hookOpen">添加群机器人</button><button class="btn pri" data-act="newWizard">新建通道</button></div></div>' + hookForm +
-      '<div class="tbl"><div><div class="th" style="' + cols + '"><span>名称</span><span>类型</span><span>标识</span><span>接收范围</span><span>状态</span><span>最后验证</span><span></span></div>' + rows + '</div></div></div>';
+    var hookForm = h.open ? '<form class="card spot panel-pop" style="padding:22px;gap:14px" data-submit="createHook"><h2>添加群机器人</h2><div class="form-grid2"><label class="col g6"><span class="lbl">名称</span><input class="inp" id="h-name" data-bind="hook.name" value="' + esc(h.name) + '" placeholder="如：运维告警群"></label><label class="col g6"><span class="lbl">Webhook 地址</span><input class="inp mono" id="h-url" data-bind="hook.url" required value="' + esc(h.url) + '" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…"></label></div>' +
+      '<div class="hint">企业微信群 → 右上角「···」→「群机器人」→ 添加机器人 → 复制 Webhook 地址</div>' + errBox(h.error) + '<div class="wrap g10"><button class="btn pri" type="submit"' + (h.busy ? ' disabled' : '') + '>保存</button><button class="btn" type="button" data-act="hookClose">取消</button></div></form>' : '';
+    return '<div class="col g20"><div class="wrap center between g12 page-head"><div class="wrap center g10"><h1>通道</h1><span class="sub-badge mono">' + S.channels.length + ' 条</span></div><div class="wrap g8 page-acts"><button class="btn" data-act="hookOpen">添加群机器人</button><button class="btn pri" data-act="newWizard">新建通道</button></div></div>' + hookForm +
+      '<div class="tbl resp-tbl"><div><div class="th ch-grid"><span>名称</span><span>类型</span><span>标识</span><span>接收范围</span><span>状态</span><span>最后验证</span><span></span></div>' + rows + '</div></div></div>';
   }
 
   // ---- messages
   function messagesView() {
     var m = S.msgs, c = m.counts;
-    var tabs = [['all', '全部', Object.keys(c).reduce(function (a, k) { return a + c[k]; }, 0)], ['sent', '已送达', c.sent || 0], ['partial', '部分送达', c.partial || 0], ['failed', '失败', (c.failed || 0) + (c.dead || 0)], ['pending', '处理中', (c.queued || 0) + (c.sending || 0)]]
+    var total = Object.keys(c).reduce(function (a, k) { return a + c[k]; }, 0);
+    var tabs = [['all', '全部', total], ['sent', '已送达', c.sent || 0], ['partial', '部分送达', c.partial || 0], ['failed', '失败', (c.failed || 0) + (c.dead || 0)], ['pending', '处理中', (c.queued || 0) + (c.sending || 0)]]
       .map(function (t) { return '<button class="btn sm' + (m.filter === t[0] ? ' on' : '') + '" data-act="filter" data-id="' + t[0] + '">' + t[1] + ' · ' + t[2] + '</button>'; }).join('');
     var rows = m.items.map(function (x) {
-      return '<button class="row' + (x.id === m.sel ? ' on' : '') + '" data-act="pickMsg" data-id="' + x.id + '"><span class="mono muted" style="font-size:12px">' + fmt(x.created_at) + '</span><span class="col" style="gap:3px;min-width:0"><span class="ell" style="font-weight:600">' + esc(x.content) + '</span><span class="ell muted" style="font-size:12px">' + esc(x.channel_name) + ' → ' + esc(x.to.join(', ')) + '</span></span><span style="justify-self:end">' + badge(x) + '</span></button>';
-    }).join('') || '<div class="muted" style="padding:36px;text-align:center">这个分类下没有消息</div>';
+      return '<button class="row' + (x.id === m.sel ? ' on' : '') + '" data-act="pickMsg" data-id="' + x.id + '"><span class="mono muted msg-row-time" style="font-size:12px">' + fmt(x.created_at) + '</span><span class="col msg-row-body" style="gap:3px;min-width:0"><span class="ell" style="font-weight:600">' + esc(x.content) + '</span><span class="ell muted" style="font-size:12px">' + esc(x.channel_name) + ' → ' + esc(x.to.join(', ')) + '</span></span><span class="msg-row-badge" style="justify-self:end">' + badge(x) + '</span></button>';
+    }).join('') || '<div class="muted" style="padding:36px;text-align:center">暂无消息</div>';
     if (m.next) rows += '<div style="padding:12px;text-align:center;border-top:1px solid var(--line)"><button class="btn sm" data-act="more">加载更多</button></div>';
-    return '<div class="col g20"><div class="wrap end between g12"><div class="col g4"><h1>消息记录</h1><span class="muted">每条消息都有终态：送达、部分送达、失败或放弃，不会静默</span></div><button class="btn sm" data-act="refresh">刷新</button></div><div class="wrap g8">' + tabs + '</div>' +
-      '<div class="wrap g20" style="align-items:flex-start"><div style="flex:3 1 460px;min-width:0;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-sm)">' + rows + '</div>' + (m.detail ? detail(m.detail) : '') + '</div></div>';
+    var isDetail = !!(m.mobileDetail && m.detail);
+    return '<div class="col g18"><div class="wrap center between g12"><div class="wrap center g10"><h1>消息记录</h1><span class="sub-badge mono">' + total + ' 条</span></div><button class="btn sm" data-act="refresh">↻ 刷新</button></div><div class="seg-tabs msg-tabs">' + tabs + '</div>' +
+      '<div class="msg-layout' + (isDetail ? ' is-detail' : '') + '"><div class="msg-list-panel">' + rows + '</div>' + (m.detail ? detail(m.detail) : '') + '</div></div>';
   }
   function detail(d) {
     var e = d.error, warn = d.status === 'partial' || d.status === 'queued';
     var err = e ? '<div class="box col g6 ' + (warn ? 'warn' : 'err') + '"><span class="mono" style="font-size:12px;font-weight:700">' + esc(e.code) + (e.errcode != null ? ' · errcode ' + e.errcode : '') + '</span><b>' + esc(e.message) + '</b><span>' + esc(e.fix) + '</span>' + (d.next_attempt_at ? '<span style="font-size:12px">下次尝试：' + fmt(d.next_attempt_at, true) + '</span>' : '') + '</div>' : '';
-    var cols = 'grid-template-columns:24px 72px 56px minmax(0,1fr) 64px';
-    var att = (d.attempts || []).map(function (a) { return '<div class="td" style="' + cols + ';padding:9px 12px;font-size:12px"><span>' + a.attempt + '</span><span class="mono">' + fmt(a.at, true).slice(6) + '</span><span class="mono">' + (a.errcode == null ? '—' : a.errcode) + '</span><span class="dim" style="word-break:break-all">' + esc(a.errmsg) + '</span><span class="mono">' + (a.latency_ms == null ? '—' : a.latency_ms + ' ms') + '</span></div>'; }).join('') || '<div class="muted" style="padding:12px;font-size:13px">尚未被 Worker 领取</div>';
-    var kv = [['通道', esc(d.channel_name)], ['接收人', '<span class="mono">' + esc(d.to.join(', ')) + '</span>'], ['未送达', d.invalid_recipients.length ? '<span class="mono" style="color:var(--err-ink);font-weight:600">' + esc(d.invalid_recipients.join(', ')) + '</span>' : '—'], ['大小', d.byte_len + ' / 2048 字节'], ['创建时间', fmt(d.created_at, true)], ['送达时间', fmt(d.sent_at, true)], ['wecom_msgid', '<span class="mono" style="word-break:break-all">' + esc(d.wecom_msgid || '—') + '</span>'], ['调用方', d.api_key_prefix ? '<span class="mono">' + esc(d.api_key_prefix) + '…</span>' : '控制台'], ['幂等键', '<span class="mono" style="word-break:break-all">' + esc(d.idempotency_key || '—') + '</span>']];
-    return '<div class="card" style="flex:2 1 360px;min-width:0;padding:22px;gap:16px"><div class="wrap between center g12"><span class="mono dim" style="font-size:12px">' + d.id + '</span>' + badge(d) + '</div>' +
-      '<div style="background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word">' + esc(d.content) + '</div>' +
-      '<div style="display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px 12px;font-size:13px">' + kv.map(function (x) { return '<span class="muted">' + x[0] + '</span><span>' + x[1] + '</span>'; }).join('') + '</div>' + err +
-      '<div class="col g8"><span class="lbl">尝试流水（' + d.attempt + ' 次）</span><div style="border:1px solid var(--line);border-radius:11px;overflow-x:auto"><div style="min-width:400px"><div class="th" style="' + cols + ';padding:8px 12px"><span>#</span><span>时间</span><span>errcode</span><span>返回</span><span>耗时</span></div>' + att + '</div></div></div>' +
-      ((d.status === 'failed' || d.status === 'dead') ? '<button class="btn pri sm" data-act="retry" data-id="' + d.id + '" style="align-self:flex-start">重新发送</button>' : '') + '</div>';
+    var att = (d.attempts || []).map(function (a) { return '<div class="td att-grid" style="padding:9px 12px;font-size:12px"><span>' + a.attempt + '</span><span class="mono">' + fmt(a.at, true).slice(6) + '</span><span class="mono">' + (a.errcode == null ? '—' : a.errcode) + '</span><span class="dim" style="overflow-wrap:anywhere">' + esc(a.errmsg) + '</span><span class="mono">' + (a.latency_ms == null ? '—' : a.latency_ms + ' ms') + '</span></div>'; }).join('') || '<div class="muted" style="padding:12px;font-size:13px">等待 Worker 领取</div>';
+    var kv = [['通道', esc(d.channel_name)], ['接收人', '<span class="mono">' + esc(d.to.join(', ')) + '</span>'], ['未送达', d.invalid_recipients.length ? '<span class="mono" style="color:var(--err-ink);font-weight:700">' + esc(d.invalid_recipients.join(', ')) + '</span>' : '—'], ['大小', d.byte_len + ' / 2048 字节'], ['创建时间', fmt(d.created_at, true)], ['送达时间', fmt(d.sent_at, true)], ['wecom_msgid', '<span class="mono" style="word-break:break-all">' + esc(d.wecom_msgid || '—') + '</span>'], ['调用方', d.api_key_prefix ? '<span class="mono">' + esc(d.api_key_prefix) + '…</span>' : '控制台'], ['幂等键', '<span class="mono" style="word-break:break-all">' + esc(d.idempotency_key || '—') + '</span>']];
+    return '<div class="card spot msg-detail-card">' +
+      '<div class="msg-back-bar"><button type="button" class="btn sm" data-act="msgBack">← 返回消息列表</button><span class="muted" style="font-size:12.5px">消息详情</span></div>' +
+      '<div class="wrap between center g12"><span class="mono dim ov-ch-id" style="font-size:12px">' + d.id + '</span>' + badge(d) + '</div>' +
+      '<div class="msg-bubble">' + esc(d.content) + '</div>' +
+      '<div class="msg-kv">' + kv.map(function (x) { return '<span class="muted">' + x[0] + '</span><span>' + x[1] + '</span>'; }).join('') + '</div>' + err +
+      '<div class="col g8"><span class="lbl">尝试流水（' + d.attempt + ' 次）</span><div class="att-wrap"><div><div class="th att-grid" style="padding:8px 12px"><span>#</span><span>时间</span><span>errcode</span><span>返回</span><span>耗时</span></div>' + att + '</div></div></div>' +
+      ((d.status === 'failed' || d.status === 'dead') ? '<button class="btn pri sm pg-submit" data-act="retry" data-id="' + d.id + '" style="align-self:flex-start">重新发送</button>' : '') + '</div>';
   }
 
   // ---- keys
   var EXPIRY = [['30', '30 天'], ['90', '90 天'], ['', '永不过期']];
   function keysView() {
-    var cols = 'grid-template-columns:minmax(0,1.3fr) 114px minmax(0,1fr) 86px 104px 88px 74px 146px;gap:10px';
     var chName = function (id) { var c = S.channels.filter(function (x) { return x.id === id; })[0]; return c ? c.name : id.slice(0, 8); };
     var rows = S.keys.map(function (k) {
       var st = keyState(k), act = '';
@@ -867,28 +1274,26 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
         var d = daysLeft(k.expires_at), soon = st === 'active' && d <= 7;
         var color = st === 'expired' ? '#991B1B' : soon ? '#92400E' : '#334155';
         var sub = st === 'revoked' ? '' : st === 'expired' ? '已过期' : '剩 ' + d + ' 天';
-        exp = '<div class="col" style="gap:1px"><span style="font-size:13px;color:' + color + ';font-weight:' + (soon ? '600' : '500') + '">' + fmtDay(k.expires_at) + '</span>' +
+        exp = '<div class="col" style="gap:1px"><span style="font-size:13px;color:' + color + ';font-weight:' + (soon ? '700' : '500') + '">' + fmtDay(k.expires_at) + '</span>' +
           (sub ? '<span class="muted" style="font-size:11px">' + sub + '</span>' : '') + '</div>';
       }
-      var status = st === 'active' ? pill('#ECFDF5', '#065F46', '有效') : st === 'expired' ? pill('#FEF2F2', '#991B1B', '已过期') : pill('#F1F5F9', '#334155', '已吊销');
-      return '<div class="td" style="' + cols + '"><b>' + esc(k.name) + '</b><span class="mono" style="font-size:13px">' + esc(k.prefix) + '…</span><span class="dim">' + (k.allowed_channel_ids ? k.allowed_channel_ids.map(chName).map(esc).join('、') : '全部通道') + '</span><span class="dim num">' + k.rate_limit_per_min + ' 条/分钟</span><span>' + exp + '</span><span class="muted" style="font-size:12.5px">' + ago(k.last_used_at) + '</span><span>' + status + '</span><div class="wrap g6 center" style="justify-content:flex-end">' + act + '</div></div>';
-    }).join('') || '<div class="muted" style="padding:36px;text-align:center">还没有 Key，点右上角「创建 Key」生成</div>';
+      var status = st === 'active' ? pill('#ECFDF5', '#065F46', '有效', true) : st === 'expired' ? pill('#FEF2F2', '#991B1B', '已过期', true) : pill('#F1F5F9', '#334155', '已吊销');
+      return '<div class="td key-grid"><b class="cell-head" style="font-size:14px">' + esc(k.name) + '</b><span class="mono cell-kv" data-label="前缀" style="font-size:13px">' + esc(k.prefix) + '…</span><span class="dim cell-kv cell-wide" data-label="可用通道">' + (k.allowed_channel_ids ? k.allowed_channel_ids.map(chName).map(esc).join('、') : '全部通道') + '</span><span class="dim num cell-kv" data-label="限流">' + k.rate_limit_per_min + ' 条/分</span><span class="cell-kv" data-label="过期时间">' + exp + '</span><span class="muted cell-kv" data-label="最后使用" style="font-size:12.5px">' + ago(k.last_used_at) + '</span><span class="cell-status">' + status + '</span><div class="wrap g6 center cell-act">' + act + '</div></div>';
+    }).join('') || '<div class="muted empty-tbl" style="padding:36px;text-align:center">暂无 Key，点「创建 Key」生成</div>';
     var nk = S.newKey, form = '';
     if (nk) {
       var opts = [{ id: '', name: '全部通道' }].concat(S.channels).map(function (c) { return '<button type="button" class="btn sm' + (nk.ch === c.id ? ' on' : '') + '" data-act="newKeyCh" data-id="' + c.id + '">' + esc(c.name) + '</button>'; }).join('');
       var exps = EXPIRY.map(function (e) { return '<button type="button" class="btn sm' + (nk.exp === e[0] ? ' on' : '') + '" data-act="newKeyExp" data-id="' + e[0] + '">' + e[1] + '</button>'; }).join('');
-      var expHint = nk.exp
-        ? '将在 ' + fmtDay(Date.now() + (+nk.exp) * 86400000) + ' 到期，之后用这把 Key 调用会直接返回 401'
-        : '长期有效，随时可以手动吊销';
-      form = '<form class="card" style="padding:22px;gap:16px" data-submit="createKey"><h2>创建新的 API Key</h2><label class="col g6" style="max-width:420px"><span class="lbl">名称</span><input class="inp" id="k-name" data-bind="newKey.name" required value="' + esc(nk.name) + '" placeholder="例如：Claude Code（工作电脑）"></label><div class="col g6"><span class="lbl">可发往的通道</span><div class="wrap g8">' + opts + '</div></div>' +
-        '<div class="wrap g24" style="align-items:flex-start"><label class="col g6" style="flex:0 0 200px"><span class="lbl">每分钟上限</span><input class="inp" id="k-rate" data-bind="newKey.rate" type="number" min="1" max="600" value="' + esc(nk.rate) + '"></label>' +
-        '<div class="col g6" style="flex:1 1 340px"><span class="lbl">过期时间</span><div class="wrap g8">' + exps + '</div><span class="muted" style="font-size:12px">' + expHint + '</span></div></div>' + errBox(nk.error) +
+      var expHint = nk.exp ? fmtDay(Date.now() + (+nk.exp) * 86400000) + ' 到期' : '长期有效，随时吊销';
+      form = '<form class="card spot panel-pop" style="padding:22px;gap:16px" data-submit="createKey"><h2>创建 API Key</h2><label class="col g6" style="max-width:420px"><span class="lbl">名称</span><input class="inp" id="k-name" data-bind="newKey.name" required value="' + esc(nk.name) + '" placeholder="例如：Claude Code"></label><div class="col g6"><span class="lbl">可用通道</span><div class="wrap g8">' + opts + '</div></div>' +
+        '<div class="wrap g20" style="align-items:flex-start"><label class="col g6" style="flex:1 1 160px;max-width:220px"><span class="lbl">每分钟上限</span><input class="inp" id="k-rate" data-bind="newKey.rate" type="number" min="1" max="600" value="' + esc(nk.rate) + '"></label>' +
+        '<div class="col g6" style="flex:1 1 240px;min-width:0"><span class="lbl">过期时间</span><div class="wrap g8">' + exps + '</div><span class="muted" style="font-size:12px">' + expHint + '</span></div></div>' + errBox(nk.error) +
         '<div class="wrap g10"><button class="btn pri" type="submit">生成</button><button class="btn" type="button" data-act="newKeyClose">取消</button></div></form>';
     }
-    var reveal = S.reveal ? '<div class="term col g12"><span style="color:#FCD34D;font-weight:600">新 Key 只显示这一次</span><div class="wrap center g12"><span class="mono" style="flex:1 1 360px;color:#F8FAFC;font-size:15px;word-break:break-all">' + esc(S.reveal) + '</span><button class="btn sm dark-ghost" data-act="copy" data-id="reveal">' + copyBtnLabel('reveal', '复制') + '</button><button class="btn sm dark-ghost" data-act="closeReveal">我已保存</button></div>' +
-      '<span style="color:#CBD5E1;font-size:12.5px">' + (S.revealExp ? '过期时间：' + fmtDay(S.revealExp) + '（到期后请求直接返回 401）' : '过期时间：永不过期') + '</span></div>' : '';
-    return '<div class="col g20"><div class="wrap end between g12"><div class="col g4"><h1>API Keys</h1><span class="muted">每个 Agent 一把 Key，可以限定通道、频率和有效期，随时吊销</span></div><button class="btn pri" data-act="newKeyOpen">创建 Key</button></div>' + form + reveal +
-      '<div class="tbl"><div><div class="th" style="' + cols + '"><span>名称</span><span>前缀</span><span>可用通道</span><span>限流</span><span>过期时间</span><span>最后使用</span><span>状态</span><span></span></div>' + rows + '</div></div></div>';
+    var reveal = S.reveal ? '<div class="term vault col g12 panel-pop"><div class="term-head"><div class="wrap center g10">' + termDots() + '<span style="color:#FCD34D;font-weight:700;font-size:13px">新 Key 只显示这一次</span></div><span class="mono" style="font-size:11.5px;color:#94A3B8">' + (S.revealExp ? fmtDay(S.revealExp) + ' 到期' : '永不过期') + '</span></div><div class="wrap center g10"><span class="mono" style="flex:1 1 220px;min-width:0;color:#F8FAFC;font-size:14.5px;word-break:break-all">' + esc(S.reveal) + '</span><button class="btn sm dark-ghost' + copyBtnCls('reveal') + '" data-act="copy" data-id="reveal">' + copyBtnLabel('reveal', '复制') + '</button><button class="btn sm dark-ghost" data-act="closeReveal">我已保存</button></div></div>' : '';
+    var akCount = S.keys.filter(function (k) { return keyState(k) === 'active'; }).length;
+    return '<div class="col g20"><div class="wrap center between g12 page-head"><div class="wrap center g10"><h1>API Keys</h1><span class="sub-badge mono">' + akCount + ' 把有效</span></div><div class="wrap g8 page-acts"><button class="btn pri" data-act="newKeyOpen">创建 Key</button></div></div>' + form + reveal +
+      '<div class="tbl resp-tbl"><div><div class="th key-grid"><span>名称</span><span>前缀</span><span>可用通道</span><span>限流</span><span>过期时间</span><span>最后使用</span><span>状态</span><span></span></div>' + rows + '</div></div></div>';
   }
 
   // ---- playground
@@ -913,23 +1318,23 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
         ? ak.map(function (k) { return '<option value="' + esc(k.id) + '"' + (p.keyId === k.id ? ' selected' : '') + '>' + esc(k.name) + '（' + esc(k.prefix) + '…）</option>'; }).join('')
         : '<option value="">暂无可用 Key</option>';
       var permInfo = curKey
-        ? '<div class="hint" style="font-size:12.5px"><b>这把 Key 的权限：</b>' +
+        ? '<div class="hint" style="font-size:12px"><b>这把 Key 的权限：</b>' +
           (allowedIds ? '仅限通道 ' + allowedIds.map(chNameById).map(esc).join('、') : '全部通道') +
-          ' · 每分钟上限 ' + curKey.rate_limit_per_min + ' 条' +
+          ' · ' + curKey.rate_limit_per_min + ' 条/分' +
           (curKey.expires_at ? ' · ' + fmtDay(curKey.expires_at) + ' 到期' : ' · 永不过期') + '</div>'
-        : '<div class="box warn" style="font-size:12.5px">当前没有可用的 Key，请先 <button type="button" class="link" data-act="nav" data-id="keys">前往 API Keys 创建</button> 或改用粘贴明文 Key。</div>';
+        : '<div class="box warn" style="font-size:12.5px">暂无可用 Key，请先 <button type="button" class="link" data-act="nav" data-id="keys">创建 Key</button> 或粘贴明文 Key。</div>';
       keySection = '<div class="col g6"><div class="wrap between center"><label for="pg-key-id" class="lbl">API Key</label><button type="button" class="link" data-act="pgMode" data-id="raw" style="font-size:12.5px">改用粘贴明文 Key</button></div>' +
         '<select class="inp" id="pg-key-id" data-bind="pg.keyId">' + keyOpts + '</select>' + permInfo + '</div>';
     } else {
       var keyInp = '<div class="inp-wrap"><input class="inp mono has-act" id="pg-key" data-bind="pg.key" type="' + (p.showKey ? 'text' : 'password') + '" autocomplete="off" value="' + esc(p.key) + '" placeholder="wk_live_…">' +
         '<button type="button" class="inp-act" data-act="togglePgKey">' + (p.showKey ? '隐藏' : '显示') + '</button></div>';
       keySection = '<div class="col g6"><div class="wrap between center"><label for="pg-key" class="lbl">API Key（明文）</label><button type="button" class="link" data-act="pgMode" data-id="select" style="font-size:12.5px">改用选择已有 Key</button></div>' +
-        keyInp + '<span class="muted" style="font-size:12px">只留在这个页面的内存里，刷新即清空，不会保存到浏览器</span></div>';
+        keyInp + '<span class="muted" style="font-size:12px">仅存页面内存，刷新即清空</span></div>';
     }
 
     var opts = S.channels.map(function (c) {
       var denied = p.mode === 'select' && allowedIds && allowedIds.indexOf(c.id) < 0;
-      return '<button type="button" class="btn sm' + (p.ch === c.id ? ' on' : '') + '" data-act="pgCh" data-id="' + c.id + '"' + (denied ? ' disabled title="当前选择的 Key 未授权此通道"' : '') + '>' + esc(c.name) + (c.status !== 'active' ? '（失效）' : '') + '</button>';
+      return '<button type="button" class="btn sm' + (p.ch === c.id ? ' on' : '') + '" data-act="pgCh" data-id="' + c.id + '"' + (denied ? ' disabled title="当前 Key 未授权此通道"' : '') + '>' + esc(c.name) + (c.status !== 'active' ? '（失效）' : '') + '</button>';
     }).join('');
 
     var toList = p.to.split(/[,，\s]+/).filter(Boolean);
@@ -938,7 +1343,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
     var chipsHtml = '';
     if (curCh && curCh.kind === 'wecom_app') {
       var items = (chUsers && chUsers.items) || [];
-      chipsHtml = '<div class="wrap g6" style="margin-top:4px"><button type="button" class="chip' + (isAll ? ' on' : '') + '" data-act="pgChip" data-id="@all">全部 <span class="mono" style="opacity:.7;font-size:11px">@all</span></button>' +
+      chipsHtml = '<div class="wrap g6" style="margin-top:4px"><button type="button" class="chip' + (isAll ? ' on' : '') + '" data-act="pgChip" data-id="@all">全部 <span class="mono" style="opacity:.75;font-size:11px">@all</span></button>' +
         items.map(function (u) {
           var on = !isAll && toList.indexOf(u.userid) >= 0;
           return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="pgChip" data-id="' + esc(u.userid) + '">' + esc(u.name) + '</button>';
@@ -949,75 +1354,94 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
     var resp = '';
     if (r) {
       var good = r.status < 400;
-      resp = '<div class="card" style="padding:18px 20px;gap:12px"><div class="wrap center g10"><span class="mono" style="font-size:13px;font-weight:700;border-radius:7px;padding:3px 9px;background:' + (good ? '#ECFDF5' : '#FEF2F2') + ';color:' + (good ? '#065F46' : '#991B1B') + '">HTTP ' + r.status + '</span>' + (r.replayed ? '<span class="dim" style="font-size:13px">Idempotency-Key 重复：返回同一条消息，没有重复发送</span>' : '') + '</div>' +
-        '<pre class="mono" style="background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:12.5px">' + esc(r.body) + '</pre>' +
-        (r.live ? '<div class="wrap center g8"><span class="dim" style="font-size:13px">实时状态</span>' + badge(r.live) + (r.live.wecom_msgid ? '<span class="mono muted" style="font-size:12px">msgid ' + esc(r.live.wecom_msgid) + '</span>' : '') + '</div>' : '') +
+      resp = '<div class="card spot panel-pop" style="padding:18px 20px;gap:12px"><div class="wrap center g10"><span class="mono" style="font-size:12.5px;font-weight:800;border-radius:8px;padding:3px 10px;background:' + (good ? '#ECFDF5' : '#FEF2F2') + ';color:' + (good ? '#065F46' : '#991B1B') + ';border:1px solid ' + (good ? '#A7F3D0' : '#FECACA') + '">HTTP ' + r.status + '</span>' + (r.replayed ? '<span class="dim" style="font-size:12.5px;font-weight:600">Idempotency-Key 重复：没有重复发送</span>' : '') + '</div>' +
+        '<pre class="mono" style="background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:13px 14px;font-size:12.5px">' + esc(r.body) + '</pre>' +
+        (r.live ? '<div class="wrap center g8"><span class="dim" style="font-size:12.5px;font-weight:600">实时状态</span>' + badge(r.live) + (r.live.wecom_msgid ? '<span class="mono muted" style="font-size:12px">msgid ' + esc(r.live.wecom_msgid) + '</span>' : '') + '</div>' : '') +
         (r.id ? '<button class="link" data-act="viewMsg" data-id="' + r.id + '" style="align-self:flex-start">在消息记录中查看 →</button>' : '') + '</div>';
     }
 
-    return '<div class="col g20"><div class="col g4"><h1>发送调试</h1><span class="muted">像 Agent 一样调用 POST /v1/messages。这里用的是真实接口，会真的发消息</span></div><div class="grid2">' +
-      '<form class="card" style="padding:24px;gap:16px" data-submit="pgSend">' +
+    return '<div class="col g20"><div class="wrap center g10"><h1>发送调试</h1><span class="sub-badge mono">POST /v1/messages · 真实发送</span></div><div class="grid2">' +
+      '<form class="card spot" style="padding:24px;gap:16px" data-submit="pgSend">' +
       keySection +
       '<div class="col g6"><span class="lbl">channel_id</span><div class="wrap g8">' + (opts || '<span class="muted" style="font-size:12.5px">暂无通道</span>') + '</div></div>' +
-      '<div class="col g6"><label for="pg-to" class="lbl">to（多个用逗号分隔，或 @all）</label><input class="inp mono" id="pg-to" data-bind="pg.to" placeholder="例如：@all 或 alice, bob" value="' + esc(p.to) + '">' + chipsHtml + '</div>' +
-      '<div class="col g6"><label for="pg-content" class="wrap between"><span class="lbl">content</span><span class="mono" style="font-size:12px;font-weight:600;color:' + (b > 2048 ? 'var(--err)' : 'var(--muted)') + '">' + b + ' / 2048 字节</span></label><textarea class="inp" id="pg-content" data-bind="pg.content" rows="4">' + esc(p.content) + '</textarea><div class="meter"><i style="width:' + pct + '%;background:' + (b > 2048 ? 'var(--err)' : 'var(--pri)') + '"></i></div></div>' +
-      '<div class="col g6"><label for="pg-idem" class="lbl">Idempotency-Key（可选）</label><div class="wrap g8"><input id="pg-idem" data-bind="pg.idem" class="inp mono" style="flex:1" value="' + esc(p.idem) + '"><button type="button" class="btn sm" data-act="newIdem" style="min-height:42px">生成</button></div><span class="muted" style="font-size:12px">同一个 Key 再发一次，平台返回 200 和同一条记录，不会重复推送</span></div>' +
-      '<button class="btn pri" type="submit" style="align-self:flex-start"' + (p.busy ? ' disabled' : '') + '>发送请求</button></form>' +
-      '<div class="col g16" style="min-width:0"><div class="term col g10"><div class="wrap between center g8"><span style="font-size:12px;font-weight:600;color:#94A3B8">请求（curl）</span><button type="button" class="btn xs dark-ghost" data-act="copy" data-id="pgcurl">' + copyBtnLabel('pgcurl', '复制 curl') + '</button></div><pre class="mono" style="color:#E2E8F0;font-size:12.5px">' + esc(curlText()) + '</pre></div>' + resp + '</div></div></div>';
+      '<div class="col g6"><label for="pg-to" class="lbl">to（逗号分隔或 @all）</label><input class="inp mono" id="pg-to" data-bind="pg.to" placeholder="@all 或 alice, bob" value="' + esc(p.to) + '">' + chipsHtml + '</div>' +
+      '<div class="col g6"><label for="pg-content" class="wrap between"><span class="lbl">content</span><span class="mono" style="font-size:12px;font-weight:700;color:' + (b > 2048 ? 'var(--err)' : 'var(--muted)') + '">' + b + ' / 2048 字节</span></label><textarea class="inp" id="pg-content" data-bind="pg.content" rows="4">' + esc(p.content) + '</textarea><div class="meter"><i style="width:' + pct + '%;background:' + (b > 2048 ? 'var(--err)' : 'linear-gradient(90deg,#2563EB,#07C160)') + '"></i></div></div>' +
+      '<div class="col g6"><label for="pg-idem" class="lbl">Idempotency-Key（可选）</label><div class="wrap g8"><input id="pg-idem" data-bind="pg.idem" class="inp mono" style="flex:1 1 160px;min-width:0" value="' + esc(p.idem) + '" placeholder="防重键"><button type="button" class="btn sm" data-act="newIdem" style="min-height:42px">生成</button></div></div>' +
+      '<button class="btn pri pg-submit" type="submit" style="align-self:flex-start"' + (p.busy ? ' disabled' : '') + '>' + (p.busy ? '发送中…' : '发送请求') + '</button></form>' +
+      '<div class="col g16" style="min-width:0"><div class="term col g12"><div class="term-head"><div class="wrap center g10">' + termDots() + '<span class="mono" style="font-size:12px;color:#94A3B8">curl</span></div><button type="button" class="btn xs dark-ghost' + copyBtnCls('pgcurl') + '" data-act="copy" data-id="pgcurl">' + copyBtnLabel('pgcurl', '复制 curl') + '</button></div><pre class="mono" style="color:#E2E8F0;font-size:12.5px">' + esc(curlText()) + '</pre></div>' + resp + '</div></div></div>';
   }
 
-  function appView() {
+  function appView(anim) {
     var v = { overview: overviewView, onboarding: onboarding, channels: channelsView, messages: messagesView, keys: keysView, playground: playgroundView }[S.view]();
-    return '<div class="shell">' + sidebar() + '<main><div class="main-in">' + v + '</div></main></div>';
+    return '<div class="shell' + (S.navOpen ? ' drawer-open' : '') + '">' +
+      mobileTopbar() +
+      '<div class="drawer-backdrop" data-act="closeNav" aria-hidden="true"></div>' +
+      sidebar() +
+      '<main><div class="main-in' + (anim ? ' view-enter' : '') + '">' + v + '</div></main>' +
+      mobileTabbar() +
+      '</div>';
   }
 
-  // ------------------------------------------------------------ render
+  // ------------------------------------------------------------ render (animate only on view/step transition)
+  var resetScroll = false;
+  var lastViewKey = '';
   function render() {
     var ae = document.activeElement, id = ae && ae.id, ss = null, se = null;
     if (id && ae.setSelectionRange) { try { ss = ae.selectionStart; se = ae.selectionEnd; } catch (e) {} }
     var y = window.scrollY;
-    var html = S.screen === 'loading' ? '<div class="muted" style="padding:64px;text-align:center">正在加载控制台…</div>' : S.screen === 'login' ? loginView() : appView();
+    var viewKey = S.screen + ':' + S.view + ':' + (S.view === 'onboarding' && S.wiz ? S.wiz.step : '');
+    var anim = viewKey !== lastViewKey;
+    lastViewKey = viewKey;
+    var html = S.screen === 'loading' ? '<div class="muted" style="padding:64px;text-align:center">正在加载控制台…</div>' : S.screen === 'login' ? loginView(anim) : appView(anim);
     if (S.toast) html += '<div class="toast box ' + (S.toast.kind === 'err' ? 'err' : 'ok') + '">' + esc(S.toast.msg) + '</div>';
+    document.body.classList.toggle('drawer-open', S.screen === 'app' && S.navOpen);
     $app.innerHTML = html;
-    window.scrollTo(0, y);
+    if (resetScroll) { window.scrollTo(0, 0); resetScroll = false; }
+    else window.scrollTo(0, y);
     if (id) { var el = document.getElementById(id); if (el) { el.focus(); if (ss != null) { try { el.setSelectionRange(ss, se); } catch (e) {} } } }
   }
+
+  /* Delegated Spotlight Hover Glow (survives re-renders with zero overhead) */
+  document.addEventListener('mousemove', function (e) {
+    var card = e.target && e.target.closest ? e.target.closest('.spot') : null;
+    if (!card) return;
+    var r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }, { passive: true });
 
   function setPath(path, value) { var parts = path.split('.'), o = S; for (var i = 0; i < parts.length - 1; i++) o = o[parts[i]]; o[parts[parts.length - 1]] = value; }
   function fallbackCopy(text) {
     try {
       var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
+      ta.value = text; ta.setAttribute('readonly', '');
       ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
     } catch (e) {}
   }
   function copy(text, tag) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
-    } else {
-      fallbackCopy(text);
-    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+    else fallbackCopy(text);
     S.copied = tag;
     setTimeout(function () { if (S.copied === tag) { S.copied = ''; render(); } }, 2000);
   }
 
   // ------------------------------------------------------------ actions
   var A = {
+    toggleNav: function () { S.navOpen = !S.navOpen; },
+    closeNav: function () { S.navOpen = false; },
+    msgBack: function () { S.msgs.mobileDetail = false; resetScroll = true; },
     authMode: function () { S.auth.mode = S.auth.mode === 'login' ? 'register' : 'login'; S.auth.error = null; },
     logout: async function () {
       try { await api('POST', '/v1/auth/logout', {}); } catch (e) {}
-      S.screen = 'login'; S.me = null; S.toast = null;
+      S.screen = 'login'; S.navOpen = false; S.me = null; S.toast = null; resetScroll = true;
       S.auth = { mode: 'login', email: S.auth.email, password: '', busy: false, error: null };
       S.pg.key = ''; S.pg.keyId = ''; S.pg.mode = 'select'; S.pg.resp = null; S.chUsers = {}; S.reveal = ''; S.revealExp = null;
     },
     nav: async function (id) {
       if (id === 'onboarding' && S.wiz && S.wiz.wx === 'ok') S.wiz = newWizard();
-      S.view = id;
+      S.view = id; S.navOpen = false; resetScroll = true;
+      if (id === 'messages') S.msgs.mobileDetail = false;
       if (id === 'overview') { await Promise.all([loadChannels(), loadKeys(), loadMessages(true)]); }
       if (id === 'messages') await loadMessages(true);
       if (id === 'channels') await loadChannels();
@@ -1025,11 +1449,11 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
       if (id === 'playground') { await Promise.all([loadChannels(), loadKeys()]); await ensurePgUsers(); }
     },
     navHook: async function () {
-      S.view = 'channels';
+      S.view = 'channels'; S.navOpen = false; resetScroll = true;
       S.hook = { open: true, name: '', url: '', error: null, busy: false };
       await loadChannels();
     },
-    newWizard: function () { S.wiz = newWizard(); S.view = 'onboarding'; },
+    newWizard: function () { S.wiz = newWizard(); S.view = 'onboarding'; S.navOpen = false; resetScroll = true; },
     help: function (id) { S.wiz.help = S.wiz.help === id ? '' : id; },
     guide: function () { S.wiz.guide = !S.wiz.guide; },
     guideOpen: function () { S.wiz.guide = true; },
@@ -1071,7 +1495,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
       } catch (e) { w.testError = e.error; }
     },
     wx: function (id) { S.wiz.wx = id; },
-    viewMsg: async function (id) { S.view = 'messages'; S.msgs.filter = 'all'; S.msgs.sel = id; await loadMessages(true); },
+    viewMsg: async function (id) { S.view = 'messages'; S.navOpen = false; S.msgs.filter = 'all'; S.msgs.sel = id; S.msgs.mobileDetail = true; resetScroll = true; await loadMessages(true); },
     verifyOpen: function (id) { S.verifyFor = id; S.verifySecret = ''; },
     verifyClose: function () { S.verifyFor = ''; },
     verifyGo: async function (id) {
@@ -1084,8 +1508,8 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
     delCh: async function (id) { try { await api('DELETE', '/v1/channels/' + id); toast('通道已删除'); } catch (e) { toast(e.error.message, 'err'); } S.delAsk = ''; await loadChannels(); },
     hookOpen: function () { S.hook = { open: true, name: '', url: '', error: null, busy: false }; },
     hookClose: function () { S.hook.open = false; },
-    filter: async function (id) { S.msgs.filter = id; S.msgs.sel = null; S.msgs.detail = null; await loadMessages(true); },
-    pickMsg: async function (id) { S.msgs.sel = id; await loadDetail(id); },
+    filter: async function (id) { S.msgs.filter = id; S.msgs.sel = null; S.msgs.detail = null; S.msgs.mobileDetail = false; await loadMessages(true); },
+    pickMsg: async function (id) { S.msgs.sel = id; S.msgs.mobileDetail = true; if (window.innerWidth <= 960) resetScroll = true; await loadDetail(id); },
     more: async function () { await loadMessages(false); },
     refresh: async function () { await loadMessages(true); },
     retry: async function (id) {
@@ -1200,6 +1624,9 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65}
     setPath(t.dataset.bind, t.value);
     if (RERENDER_ON_INPUT[t.dataset.bind]) render();
   }
+
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.navOpen) { S.navOpen = false; render(); } });
+  window.addEventListener('resize', function () { if (window.innerWidth > 900 && S.navOpen) { S.navOpen = false; render(); } });
 
   render();
   boot();
