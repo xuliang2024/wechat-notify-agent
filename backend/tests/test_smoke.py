@@ -16,8 +16,23 @@ async def test_landing_and_console_routes(env):
     hz = await env.client.get("/healthz")
     assert hz.status == 200 and hz.json()["service"] == "wecom-notify"
 
-    for path in ("/console", "/console/", "/login"):
+    for path in (
+        "/console",
+        "/console/",
+        "/console/overview",
+        "/console/onboarding",
+        "/console/channels",
+        "/console/channels/",
+        "/console/messages",
+        "/console/keys",
+        "/console/playground",
+        "/login",
+    ):
         r = await env.client.get(path)
         assert r.status == 200, path
         assert "WeCom Notify 控制台首页" in r.text and repo in r.text, path
+
+    for bad_path in ("/console/unknown", "/console/channels/extra"):
+        r = await env.client.get(bad_path)
+        assert r.status == 404, bad_path
 

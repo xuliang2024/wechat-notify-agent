@@ -28,7 +28,7 @@ body{
   font:14px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
 }
-body.drawer-open{overflow:hidden}
+body.drawer-open,body.modal-open{overflow:hidden}
 h1,h2,h3{margin:0;letter-spacing:-.025em;color:var(--ink)}
 h1{font-size:26px;font-weight:800;line-height:1.2}
 h2{font-size:16.5px;font-weight:800;line-height:1.3}
@@ -570,53 +570,112 @@ main{padding:28px 36px 56px;min-width:0}
 .ov-ch-main{min-width:0;flex:1}
 .ov-ch-id{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block}
 .member-info{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
-.msg-head{align-items:center}
-.msg-tools{justify-content:flex-end}
-.msg-refresh{min-height:41px;padding:0 13px;border-radius:11px;flex:none}
-.msg-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
-.msg-pane{
-  min-width:0;height:clamp(540px,calc(100vh - 160px),780px);
+.msg-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.msg-tip{font-size:12.5px;color:var(--muted)}
+.msg-panel{
+  min-width:0;
   background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   border:1px solid rgba(226,232,240,.92);border-radius:var(--r-lg);
   box-shadow:var(--shadow-sm),0 0 0 1px rgba(255,255,255,.75) inset;
-  display:flex;flex-direction:column;overflow:hidden;
+  overflow:hidden;
 }
-.msg-pane-head{
-  flex:none;height:52px;padding:0 20px;border-bottom:1px solid var(--line);
-  background:rgba(248,250,252,.78);display:flex;align-items:center;justify-content:space-between;gap:12px;
+.msg-grid{display:grid;grid-template-columns:112px minmax(0,1fr) minmax(148px,200px) 104px 64px;gap:14px;align-items:center}
+.msg-th{
+  font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--muted);
+  padding:11px 20px 11px 23px;border-bottom:1px solid var(--line);background:rgba(248,250,252,.88);
 }
-.msg-pane-title{font-size:13px;font-weight:700;color:var(--ink)}
-.msg-list-body,.msg-detail-body{
-  flex:1;min-height:0;overflow-y:auto;
-  scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.45) transparent;
+.msg-row{
+  padding:15px 20px;border-left:3px solid transparent;border-bottom:1px solid #F1F5F9;
+  transition:background .15s,border-color .15s;
 }
-.msg-list-body{display:flex;flex-direction:column}
-.msg-list-body .row{grid-template-columns:84px minmax(0,1fr) auto;padding:14px 20px}
-.msg-list-body .row:hover,.msg-list-body .row.on{padding-left:22px}
-.msg-list-body .row:last-child{border-bottom:1px solid #F1F5F9}
-.msg-list-foot{flex:none;padding:12px 20px;text-align:center;border-top:1px solid var(--line);background:rgba(248,250,252,.55)}
-.msg-detail-card{padding:0;gap:0;position:static}
-.msg-detail-body{padding:20px;display:flex;flex-direction:column;gap:16px}
+.msg-row:hover{background:rgba(239,246,255,.46);border-left-color:#93C5FD;padding-left:20px}
+.msg-row.on{background:linear-gradient(90deg,#EFF6FF 0%,rgba(255,255,255,.96) 100%);border-left-color:var(--pri);padding-left:20px}
+.msg-row:last-child{border-bottom:none}
+.msg-col-time{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.msg-col-content{display:flex;flex-direction:column;gap:3px;min-width:0}
+.msg-content-text{font-size:14px;font-weight:600;color:var(--ink);line-height:1.45}
+.msg-err-hint{display:block;max-width:100%;font-size:12px;color:var(--err-ink);line-height:1.4}
+.msg-err-hint.is-warn{color:var(--warn-ink)}
+.msg-col-route{display:flex;flex-direction:column;gap:2px;min-width:0}
+.msg-ch-name{font-size:12.5px;font-weight:600;color:var(--dim)}
+.msg-to-text{font-size:12px;color:var(--muted)}
+.msg-col-status{display:flex;justify-content:flex-start}
+.msg-col-act{
+  display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;
+  font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;
+  transition:color .16s,transform .18s var(--ease-spring);
+}
+.msg-row:hover .msg-col-act,.msg-row.on .msg-col-act{color:var(--pri);transform:translateX(2px)}
+.msg-list-foot{padding:12px 20px;text-align:center;border-top:1px solid var(--line);background:rgba(248,250,252,.65)}
 .msg-empty{
-  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:8px;padding:36px 24px;text-align:center;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:56px 24px;text-align:center;color:var(--muted);
 }
 .msg-empty-ico{
-  width:42px;height:42px;border-radius:12px;background:var(--surface-3);border:1px solid var(--line);
+  width:44px;height:44px;border-radius:13px;background:var(--surface-3);border:1px solid var(--line);
   color:var(--muted);display:flex;align-items:center;justify-content:center;
 }
-.msg-back-bar{display:none}
+
+/* Message Detail Modal */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:50;
+  background:rgba(15,23,42,.44);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:24px;
+}
+.modal-backdrop.modal-anim{animation:modalFade .18s ease both}
+@keyframes modalFade{from{opacity:0}to{opacity:1}}
+.modal-dialog{
+  width:min(640px,100%);max-height:min(88vh,820px);
+  background:rgba(255,255,255,.98);border:1px solid rgba(226,232,240,.96);
+  border-radius:var(--r-xl);padding:0;gap:0;overflow:hidden;
+  box-shadow:var(--shadow-lg),0 0 0 1px rgba(255,255,255,.85) inset;
+  display:flex;flex-direction:column;
+}
+.modal-dialog.modal-anim{animation:modalPop .24s var(--ease-spring) both}
+@keyframes modalPop{from{opacity:0;transform:translateY(10px) scale(.975)}to{opacity:1;transform:none}}
+.modal-head{
+  flex:none;padding:16px 22px 14px;border-bottom:1px solid var(--line);
+  background:rgba(248,250,252,.82);
+  display:flex;align-items:flex-start;justify-content:space-between;gap:14px;
+}
+.modal-head-main{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.modal-id-row{display:flex;align-items:center;gap:8px;min-width:0}
+.modal-close{
+  width:32px;height:32px;padding:0;border-radius:9px;flex:none;
+  border:1px solid var(--line);background:#fff;color:var(--dim);
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s,transform .18s var(--ease-spring);
+}
+.modal-close:hover{background:var(--surface-3);border-color:var(--line-strong);color:var(--ink);transform:scale(1.04)}
+.modal-body{
+  flex:1;min-height:0;overflow-y:auto;padding:18px 22px;
+  display:flex;flex-direction:column;gap:14px;
+  scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.45) transparent;
+}
+.modal-foot{
+  flex:none;padding:12px 22px;border-top:1px solid var(--line);
+  background:rgba(248,250,252,.78);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.modal-foot-hint{font-size:12px;color:var(--muted)}
 .msg-bubble{
   background:linear-gradient(180deg,#F8FAFC 0%,#FFFFFF 100%);
-  border:1px solid var(--line);border-radius:13px;padding:14px 16px;
+  border:1px solid var(--line);border-radius:13px;padding:13px 15px;
+  font-size:13.5px;color:var(--ink);
   line-height:1.62;white-space:pre-wrap;word-break:break-word;box-shadow:var(--shadow-xs);
 }
-.msg-kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:9px 14px;font-size:13px;align-items:baseline}
-.msg-kv>span:nth-child(even){min-width:0;overflow-wrap:anywhere}
-.att-grid{grid-template-columns:20px 68px 54px minmax(0,1fr) 62px}
+.msg-meta-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;
+  background:rgba(248,250,252,.92);border:1px solid var(--line);border-radius:14px;padding:13px 16px;
+}
+.msg-meta-item{display:flex;flex-direction:column;gap:2px;min-width:0}
+.msg-meta-item.full{grid-column:1/-1;padding-top:9px;border-top:1px dashed var(--line)}
+.msg-meta-lbl{font-size:11.5px;font-weight:700;color:var(--muted)}
+.msg-meta-val{font-size:13px;font-weight:500;color:var(--ink);min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.att-grid{grid-template-columns:24px 76px 60px minmax(0,1fr) 72px}
 .att-grid>span:last-child{text-align:right;white-space:nowrap}
 .att-wrap{border:1px solid var(--line);border-radius:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.att-wrap>div{min-width:300px}
+.att-wrap>div{min-width:340px}
 
 pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .meter{height:6px;border-radius:999px;background:var(--surface-3);overflow:hidden}
@@ -635,16 +694,6 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
   .ov-grid,.ch-cards{grid-template-columns:1fr}
   .stepper{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stepper-rail{display:none}
-}
-@media (max-width:960px){
-  .msg-layout{grid-template-columns:minmax(0,1fr)}
-  .msg-pane{height:auto;max-height:none}
-  .msg-list-body,.msg-detail-body{overflow:visible}
-  .msg-list-body .row:last-child{border-bottom:none}
-  .msg-detail-card{position:static}
-  .msg-layout:not(.is-detail) .msg-detail-card{display:none}
-  .msg-layout.is-detail .msg-list-panel{display:none}
-  .msg-back-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(248,250,252,.85)}
 }
 @media (max-width:900px){
   .shell{display:block;min-height:100vh}
@@ -701,6 +750,17 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
   .resp-tbl .cell-act:empty{display:none}
   .resp-tbl .cell-extra{order:11}
   .resp-tbl .empty-tbl{background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm)}
+  .msg-th{display:none}
+  .msg-tip{display:none}
+  .msg-row{
+    grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;padding:14px 16px;align-items:center;
+  }
+  .msg-row:hover,.msg-row.on{padding-left:16px}
+  .msg-col-time{grid-column:1;grid-row:1;font-size:12px}
+  .msg-col-status{grid-column:2;grid-row:1;justify-content:flex-end}
+  .msg-col-content{grid-column:1/-1;grid-row:2}
+  .msg-col-route{grid-column:1;grid-row:3;flex-direction:row;align-items:center;gap:6px;flex-wrap:wrap}
+  .msg-col-act{grid-column:2;grid-row:3}
 }
 @media (max-width:768px){
   .inp{font-size:16px}
@@ -751,22 +811,28 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
   .kpi-val{font-size:24px}
   .kpi-sub{font-size:11.5px}
   .ov-ch-item{align-items:flex-start;padding:11px 12px;gap:10px}
-  .row,.ov-msg-row{
+  .ov-msg-row{
     grid-template-columns:minmax(0,1fr) auto !important;gap:6px 10px;padding:12px 14px !important;align-items:center;
   }
   .msg-row-time{grid-column:1;grid-row:1}
   .msg-row-badge{grid-column:2;grid-row:1;justify-self:end}
   .msg-row-body{grid-column:1/-1;grid-row:2}
-  .msg-head{align-items:stretch}
-  .msg-tools{width:100%;flex-wrap:nowrap;gap:8px;justify-content:space-between}
   .seg-tabs{width:100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .seg-tabs::-webkit-scrollbar{display:none}
   .seg-tabs .btn{flex:none}
-  .msg-tabs{flex:1;min-width:0;width:auto}
-  .msg-detail-card{padding:0;gap:0}
-  .msg-pane-head{padding:0 14px;height:48px}
-  .msg-detail-body{padding:16px 14px}
-  .msg-kv{grid-template-columns:88px minmax(0,1fr);gap:8px 10px;font-size:12.5px}
+  .msg-row{padding:13px 14px}
+  .msg-row:hover,.msg-row.on{padding-left:14px}
+  .modal-backdrop{align-items:flex-end;padding:0}
+  .modal-dialog{
+    width:100%;max-height:90dvh;border-radius:20px 20px 0 0;border-bottom:none;
+  }
+  .modal-dialog.modal-anim{animation:modalSheet .24s var(--ease-out) both}
+  @keyframes modalSheet{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  .modal-head{padding:15px 16px 13px}
+  .modal-body{padding:16px}
+  .modal-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));justify-content:flex-end}
+  .modal-foot-hint{display:none}
+  .msg-meta-grid{grid-template-columns:1fr;gap:10px;padding:13px 14px}
   .att-wrap>div{min-width:296px}
   .att-grid{grid-template-columns:18px 60px 44px minmax(72px,1fr) 52px !important;gap:6px !important;padding:8px 10px !important;font-size:11.5px !important}
   .stepper{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -797,7 +863,6 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
 (function () {
   'use strict';
   var $app = document.getElementById('app');
-  var params = new URLSearchParams(location.search);
 
   // ------------------------------------------------------------ helpers
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -870,12 +935,39 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
   // ------------------------------------------------------------ state
   var VALID_VIEWS = { overview: 1, onboarding: 1, channels: 1, messages: 1, keys: 1, playground: 1 };
   var VIEW_TITLES = { overview: '控制台首页', onboarding: '接入向导', channels: '通道', messages: '消息记录', keys: 'API Keys', playground: '发送调试' };
+  var VIEW_PATHS = {
+    overview: '/console',
+    onboarding: '/console/onboarding',
+    channels: '/console/channels',
+    messages: '/console/messages',
+    keys: '/console/keys',
+    playground: '/console/playground'
+  };
+  function viewFromLocation() {
+    var p = location.pathname.replace(/\/+$/, '');
+    if (p.indexOf('/console/') === 0) {
+      var seg = p.slice('/console/'.length);
+      if (VALID_VIEWS[seg]) return seg;
+    }
+    var qv = new URLSearchParams(location.search).get('view');
+    if (qv && VALID_VIEWS[qv]) return qv;
+    return null;
+  }
+  function viewPath(view) { return VIEW_PATHS[view] || '/console'; }
+  function syncUrl(view, replace) {
+    var target = viewPath(view);
+    if (location.pathname === target && !location.search) return;
+    try {
+      if (replace) history.replaceState({ view: view }, '', target);
+      else history.pushState({ view: view }, '', target);
+    } catch (e) {}
+  }
   var S = {
     screen: 'loading', view: 'overview', navOpen: false, me: null, toast: null,
-    auth: { mode: params.get('mode') === 'register' ? 'register' : 'login', email: '', password: '', busy: false, error: null },
+    auth: { mode: new URLSearchParams(location.search).get('mode') === 'register' ? 'register' : 'login', email: '', password: '', busy: false, error: null },
     channels: [], keys: [], chUsers: {},
     wiz: null,
-    msgs: { items: [], counts: {}, filter: 'all', next: null, sel: null, detail: null, loading: false, mobileDetail: false },
+    msgs: { items: [], counts: {}, filter: 'all', next: null, sel: null, detail: null, detailLoading: false, modalOpen: false },
     newKey: null, reveal: '', revealExp: null, copied: '', revokeAsk: '', delAsk: '', verifyFor: '', verifySecret: '', busyCh: '',
     hook: { open: false, name: '', url: '', error: null, busy: false },
     pg: { mode: 'select', keyId: '', key: '', showKey: false, ch: '', to: '@all', content: 'WeCom Notify：来自发送调试台的消息', idem: '', resp: null, busy: false }
@@ -898,18 +990,23 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
   // ------------------------------------------------------------ data loading
   async function boot() {
     try { S.me = (await api('GET', '/v1/me')).data; } catch (e) { S.screen = 'login'; render(); return; }
-    if (location.pathname === '/login') {
-      try { history.replaceState(null, '', '/console'); } catch (e) {}
-    }
     await Promise.all([loadChannels(), loadKeys()]);
     S.screen = 'app';
     if (!S.wiz) S.wiz = newWizard();
-    var reqView = params.get('view');
-    if (reqView && VALID_VIEWS[reqView]) S.view = reqView;
+    var reqView = viewFromLocation();
+    if (reqView) S.view = reqView;
     else S.view = S.channels.length ? 'overview' : 'onboarding';
+    syncUrl(S.view, true);
     if (S.view === 'playground') await ensurePgUsers();
     await loadMessages(true);
     render();
+  }
+  async function loadViewData(id) {
+    if (id === 'overview') { await Promise.all([loadChannels(), loadKeys(), loadMessages(true)]); }
+    else if (id === 'messages') await loadMessages(true);
+    else if (id === 'channels') await loadChannels();
+    else if (id === 'keys') await loadKeys();
+    else if (id === 'playground') { await Promise.all([loadChannels(), loadKeys()]); await ensurePgUsers(); }
   }
   function activeKeys() { return S.keys.filter(function (k) { return keyState(k) === 'active'; }); }
   function ensurePgDefaults() {
@@ -943,12 +1040,21 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
     var d = (await api('GET', '/v1/messages' + q)).data;
     m.items = reset ? d.items : m.items.concat(d.items);
     m.next = d.next_cursor; m.counts = d.counts;
-    if (!m.sel && m.items[0]) m.sel = m.items[0].id;
-    if (m.sel && S.view === 'messages') await loadDetail(m.sel);
+    if (m.modalOpen && m.sel && S.view === 'messages') await loadDetail(m.sel);
   }
   async function loadDetail(id) {
-    try { S.msgs.detail = (await api('GET', '/v1/messages/' + id)).data; }
-    catch (e) { S.msgs.detail = null; }
+    S.msgs.detailLoading = true;
+    try {
+      var data = (await api('GET', '/v1/messages/' + id)).data;
+      if (S.msgs.sel === id && S.msgs.modalOpen) S.msgs.detail = data;
+    } catch (e) {
+      if (S.msgs.sel === id && !S.msgs.detail) {
+        S.msgs.modalOpen = false; S.msgs.sel = null;
+        toast(e.error ? e.error.message : '加载消息详情失败', 'err');
+      }
+    } finally {
+      if (S.msgs.sel === id) S.msgs.detailLoading = false;
+    }
   }
 
   setInterval(async function () {
@@ -1418,36 +1524,93 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
     var m = S.msgs, c = m.counts;
     var total = Object.keys(c).reduce(function (a, k) { return a + c[k]; }, 0);
     var filterDefs = [['all', '全部', total], ['sent', '已送达', c.sent || 0], ['partial', '部分送达', c.partial || 0], ['failed', '失败', (c.failed || 0) + (c.dead || 0)], ['pending', '处理中', (c.queued || 0) + (c.sending || 0)]];
-    var curFilter = filterDefs.filter(function (t) { return t[0] === m.filter; })[0] || filterDefs[0];
     var tabs = filterDefs
       .map(function (t) { return '<button class="btn sm' + (m.filter === t[0] ? ' on' : '') + '" data-act="filter" data-id="' + t[0] + '">' + t[1] + ' · ' + t[2] + '</button>'; }).join('');
     var rows = m.items.map(function (x) {
-      return '<button class="row' + (x.id === m.sel ? ' on' : '') + '" data-act="pickMsg" data-id="' + x.id + '"><span class="mono muted msg-row-time" style="font-size:12px">' + fmt(x.created_at) + '</span><span class="col msg-row-body" style="gap:3px;min-width:0"><span class="ell" style="font-weight:600">' + esc(x.content) + '</span><span class="ell muted" style="font-size:12px">' + esc(x.channel_name) + ' → ' + esc(x.to.join(', ')) + '</span></span><span class="msg-row-badge" style="justify-self:end">' + badge(x) + '</span></button>';
-    }).join('') || '<div class="msg-empty"><span class="msg-empty-ico">' + svgPath('M4 5h16v11H9l-5 4z', 18) + '</span><span style="font-weight:600;color:var(--dim)">暂无消息</span><span style="font-size:12.5px">当前筛选条件下没有记录</span></div>';
-    var foot = m.next ? '<div class="msg-list-foot"><button class="btn sm" data-act="more">加载更多</button></div>' : '';
-    var listMeta = m.next ? ('已显示 ' + m.items.length + ' / ' + curFilter[2] + ' 条') : ('共 ' + curFilter[2] + ' 条');
-    var isDetail = !!(m.mobileDetail && m.detail);
-    var detailPane = m.detail ? detail(m.detail) : detailEmpty(m.items.length > 0);
-    return '<div class="col g18"><div class="wrap center between g12 msg-head"><div class="wrap center g10"><h1>消息记录</h1><span class="sub-badge mono">' + total + ' 条</span></div><div class="wrap center g10 msg-tools"><div class="seg-tabs msg-tabs">' + tabs + '</div><button class="btn sm msg-refresh" data-act="refresh">↻ 刷新</button></div></div>' +
-      '<div class="msg-layout' + (isDetail ? ' is-detail' : '') + '"><div class="msg-pane msg-list-panel"><div class="msg-pane-head"><span class="msg-pane-title">' + (curFilter[0] === 'all' ? '全部消息' : curFilter[1]) + '</span><span class="mono muted" style="font-size:12px;flex:none">' + listMeta + '</span></div><div class="msg-list-body">' + rows + '</div>' + foot + '</div>' + detailPane + '</div></div>';
+      var active = m.modalOpen && x.id === m.sel;
+      var errSub = '';
+      if (x.error) {
+        var warn = x.status === 'partial' || x.status === 'queued';
+        var summary = x.invalid_recipients && x.invalid_recipients.length
+          ? x.error.message + '（未送达：' + x.invalid_recipients.join(', ') + '）'
+          : x.error.message;
+        errSub = '<span class="msg-err-hint ell' + (warn ? ' is-warn' : '') + '">' + esc(summary) + '</span>';
+      }
+      return '<button type="button" class="row msg-row msg-grid' + (active ? ' on' : '') + '" data-act="pickMsg" data-id="' + x.id + '">' +
+        '<span class="mono msg-col-time">' + fmt(x.created_at) + '</span>' +
+        '<span class="msg-col-content"><span class="msg-content-text ell">' + esc(x.content) + '</span>' + errSub + '</span>' +
+        '<span class="msg-col-route"><span class="msg-ch-name ell">' + esc(x.channel_name) + '</span><span class="mono msg-to-text ell">→ ' + esc(x.to.join(', ')) + '</span></span>' +
+        '<span class="msg-col-status">' + badge(x) + '</span>' +
+        '<span class="msg-col-act"><span>详情</span><span aria-hidden="true">›</span></span>' +
+      '</button>';
+    }).join('');
+    var listBody = rows
+      ? '<div class="msg-th msg-grid"><span>时间</span><span>消息内容</span><span>通道 / 接收人</span><span>状态</span><span></span></div>' + rows
+      : '<div class="msg-empty"><div class="msg-empty-ico">' + svgPath('M4 5h16v11H9l-5 4z', 20) + '</div><b style="font-size:14px;color:var(--ink)">暂无消息记录</b><span style="font-size:12.5px">当前筛选条件下没有可展示的推送记录</span></div>';
+    var foot = m.next ? '<div class="msg-list-foot"><button type="button" class="btn sm" data-act="more">加载更多</button></div>' : '';
+    return '<div class="col g18">' +
+      '<div class="wrap center between g12"><div class="wrap center g10"><h1>消息记录</h1><span class="sub-badge mono">' + total + ' 条</span></div><button type="button" class="btn sm" data-act="refresh">↻ 刷新</button></div>' +
+      '<div class="msg-toolbar"><div class="seg-tabs msg-tabs">' + tabs + '</div>' + (m.items.length ? '<span class="msg-tip">点击任意记录弹窗查看详情</span>' : '') + '</div>' +
+      '<div class="msg-panel">' + listBody + foot + '</div>' +
+    '</div>';
   }
-  function detailEmpty(hasItems) {
-    return '<div class="card spot msg-pane msg-detail-card"><div class="msg-pane-head"><span class="msg-pane-title" style="color:var(--muted)">消息详情</span><span class="mono muted" style="font-size:12px">—</span></div>' +
-      '<div class="msg-empty"><span class="msg-empty-ico">' + svgPath('M9 12h6m-6 4h4M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 18) + '</span><span style="font-weight:600;color:var(--dim)">' + (hasItems ? '选择一条消息查看详情' : '暂无可展示的详情') + '</span><span style="font-size:12.5px">' + (hasItems ? '点击左侧任意消息记录即可查看正文与尝试流水' : '切换其他状态标签或去「发送调试」发送一条消息') + '</span></div></div>';
-  }
-  function detail(d) {
+  function msgDetailModal(anim) {
+    if (S.view !== 'messages' || !S.msgs.modalOpen) return '';
+    var d = S.msgs.detail;
+    if (!d) {
+      return '<div class="modal-backdrop' + (anim ? ' modal-anim' : '') + '" data-act="closeMsgModal" data-self-only="1" role="presentation">' +
+        '<div class="card modal-dialog' + (anim ? ' modal-anim' : '') + '" role="dialog" aria-modal="true" aria-label="消息详情">' +
+          '<div class="modal-head"><div class="modal-head-main"><h2>消息详情</h2></div><button type="button" class="modal-close" data-act="closeMsgModal" aria-label="关闭弹窗">' + svgPath('M6 6l12 12M18 6L6 18', 16) + '</button></div>' +
+          '<div class="modal-body"><div class="muted" style="padding:32px 0;text-align:center">正在加载消息详情…</div></div>' +
+        '</div></div>';
+    }
     var e = d.error, warn = d.status === 'partial' || d.status === 'queued';
     var err = e ? '<div class="box col g6 ' + (warn ? 'warn' : 'err') + '"><span class="mono" style="font-size:12px;font-weight:700">' + esc(e.code) + (e.errcode != null ? ' · errcode ' + e.errcode : '') + '</span><b>' + esc(e.message) + '</b><span>' + esc(e.fix) + '</span>' + (d.next_attempt_at ? '<span style="font-size:12px">下次尝试：' + fmt(d.next_attempt_at, true) + '</span>' : '') + '</div>' : '';
-    var att = (d.attempts || []).map(function (a) { return '<div class="td att-grid" style="padding:9px 12px;font-size:12px"><span>' + a.attempt + '</span><span class="mono">' + fmt(a.at, true).slice(6) + '</span><span class="mono">' + (a.errcode == null ? '—' : a.errcode) + '</span><span class="dim" style="overflow-wrap:anywhere">' + esc(a.errmsg) + '</span><span class="mono">' + (a.latency_ms == null ? '—' : a.latency_ms + ' ms') + '</span></div>'; }).join('') || '<div class="muted" style="padding:12px;font-size:13px">等待 Worker 领取</div>';
-    var kv = [['通道', esc(d.channel_name)], ['接收人', '<span class="mono">' + esc(d.to.join(', ')) + '</span>'], ['未送达', d.invalid_recipients.length ? '<span class="mono" style="color:var(--err-ink);font-weight:700">' + esc(d.invalid_recipients.join(', ')) + '</span>' : '—'], ['大小', d.byte_len + ' / 2048 字节'], ['创建时间', fmt(d.created_at, true)], ['送达时间', fmt(d.sent_at, true)], ['wecom_msgid', '<span class="mono" style="word-break:break-all">' + esc(d.wecom_msgid || '—') + '</span>'], ['调用方', d.api_key_prefix ? '<span class="mono">' + esc(d.api_key_prefix) + '…</span>' : '控制台'], ['幂等键', '<span class="mono" style="word-break:break-all">' + esc(d.idempotency_key || '—') + '</span>']];
-    return '<div class="card spot msg-pane msg-detail-card">' +
-      '<div class="msg-back-bar"><button type="button" class="btn sm" data-act="msgBack">← 返回消息列表</button><span class="muted" style="font-size:12.5px">消息详情</span></div>' +
-      '<div class="msg-pane-head"><span class="mono dim ov-ch-id" style="font-size:12px;min-width:0;flex:1" title="' + esc(d.id) + '">' + d.id + '</span><span style="flex:none">' + badge(d) + '</span></div>' +
-      '<div class="msg-detail-body">' +
-      '<div class="msg-bubble">' + esc(d.content) + '</div>' +
-      '<div class="msg-kv">' + kv.map(function (x) { return '<span class="muted">' + x[0] + '</span><span>' + x[1] + '</span>'; }).join('') + '</div>' + err +
-      '<div class="col g8"><span class="lbl">尝试流水（' + d.attempt + ' 次）</span><div class="att-wrap"><div><div class="th att-grid" style="padding:8px 12px"><span>#</span><span>时间</span><span>errcode</span><span>返回</span><span>耗时</span></div>' + att + '</div></div></div>' +
-      ((d.status === 'failed' || d.status === 'dead') ? '<button class="btn pri sm pg-submit" data-act="retry" data-id="' + d.id + '" style="align-self:flex-start">重新发送</button>' : '') + '</div></div>';
+    var attRows = S.msgs.detailLoading && !d.attempts
+      ? '<div class="muted" style="padding:14px 12px;font-size:12.5px">正在加载尝试流水…</div>'
+      : ((d.attempts || []).map(function (a) { return '<div class="td att-grid" style="padding:9px 12px;font-size:12px"><span>' + a.attempt + '</span><span class="mono">' + fmt(a.at, true).slice(6) + '</span><span class="mono">' + (a.errcode == null ? '—' : a.errcode) + '</span><span class="dim" style="overflow-wrap:anywhere">' + esc(a.errmsg) + '</span><span class="mono">' + (a.latency_ms == null ? '—' : a.latency_ms + ' ms') + '</span></div>'; }).join('') || '<div class="muted" style="padding:14px 12px;font-size:13px">等待 Worker 领取</div>');
+    var invalidItem = d.invalid_recipients && d.invalid_recipients.length
+      ? '<div class="msg-meta-item full"><span class="msg-meta-lbl">未送达接收人</span><span class="msg-meta-val mono" style="color:var(--err-ink);font-weight:700">' + esc(d.invalid_recipients.join(', ')) + '</span></div>'
+      : '';
+    var callerVal = d.api_key_prefix
+      ? '<span class="mono">' + esc(d.api_key_prefix) + '…</span>'
+      : (S.msgs.detailLoading && !d.attempts ? '<span class="muted">加载中…</span>' : '控制台');
+    var wecomIdRow = d.wecom_msgid
+      ? '<div class="ch-id-row"><span class="mono" style="font-size:12.5px;word-break:break-all">' + esc(d.wecom_msgid) + '</span><button type="button" class="link" style="font-size:11.5px;flex:none" data-act="copyVal" data-id="wxid-' + d.id + '" data-val="' + esc(d.wecom_msgid) + '">' + (S.copied === 'wxid-' + d.id ? '已复制 ✓' : '复制') + '</button></div>'
+      : '<span class="muted">—</span>';
+    var canRetry = d.status === 'failed' || d.status === 'dead';
+    return '<div class="modal-backdrop' + (anim ? ' modal-anim' : '') + '" data-act="closeMsgModal" data-self-only="1" role="presentation">' +
+      '<div class="card modal-dialog' + (anim ? ' modal-anim' : '') + '" role="dialog" aria-modal="true" aria-labelledby="msg-modal-title">' +
+        '<div class="modal-head">' +
+          '<div class="modal-head-main">' +
+            '<div class="wrap center g10"><h2 id="msg-modal-title">消息详情</h2>' + badge(d) + '</div>' +
+            '<div class="modal-id-row"><span class="mono muted ell" style="font-size:12px;min-width:0" title="' + esc(d.id) + '">' + esc(d.id) + '</span><button type="button" class="link" style="font-size:11.5px;flex:none" data-act="copyVal" data-id="mid-' + d.id + '" data-val="' + esc(d.id) + '">' + (S.copied === 'mid-' + d.id ? '已复制 ✓' : '复制 ID') + '</button></div>' +
+          '</div>' +
+          '<button type="button" class="modal-close" data-act="closeMsgModal" aria-label="关闭弹窗">' + svgPath('M6 6l12 12M18 6L6 18', 16) + '</button>' +
+        '</div>' +
+        '<div class="modal-body" id="msg-modal-body">' +
+          '<div class="col g8">' +
+            '<div class="wrap between center g8"><span class="lbl">消息内容</span><div class="wrap center g10"><span class="mono muted" style="font-size:12px">' + d.byte_len + ' / 2048 字节</span><button type="button" class="link" style="font-size:12px" data-act="copyVal" data-id="mbody-' + d.id + '" data-val="' + esc(d.content) + '">' + (S.copied === 'mbody-' + d.id ? '已复制 ✓' : '复制内容') + '</button></div></div>' +
+            '<div class="msg-bubble">' + esc(d.content) + '</div>' +
+          '</div>' +
+          err +
+          '<div class="msg-meta-grid">' +
+            '<div class="msg-meta-item"><span class="msg-meta-lbl">通道</span><span class="msg-meta-val">' + esc(d.channel_name || '—') + '</span></div>' +
+            '<div class="msg-meta-item"><span class="msg-meta-lbl">接收人</span><span class="msg-meta-val mono">' + esc((d.to || []).join(', ')) + '</span></div>' +
+            '<div class="msg-meta-item"><span class="msg-meta-lbl">创建时间</span><span class="msg-meta-val mono">' + fmt(d.created_at, true) + '</span></div>' +
+            '<div class="msg-meta-item"><span class="msg-meta-lbl">送达时间</span><span class="msg-meta-val mono">' + fmt(d.sent_at, true) + '</span></div>' +
+            '<div class="msg-meta-item"><span class="msg-meta-lbl">调用方</span><span class="msg-meta-val">' + callerVal + '</span></div>' +
+            '<div class="msg-meta-item"><span class="msg-meta-lbl">幂等键</span><span class="msg-meta-val mono">' + esc(d.idempotency_key || '—') + '</span></div>' +
+            invalidItem +
+            '<div class="msg-meta-item full"><span class="msg-meta-lbl">wecom_msgid</span><span class="msg-meta-val">' + wecomIdRow + '</span></div>' +
+          '</div>' +
+          '<div class="col g8"><span class="lbl">尝试流水（' + d.attempt + ' 次）</span><div class="att-wrap"><div><div class="th att-grid" style="padding:8px 12px"><span>#</span><span>时间</span><span>errcode</span><span>返回</span><span>耗时</span></div>' + attRows + '</div></div></div>' +
+        '</div>' +
+        '<div class="modal-foot">' +
+          (canRetry ? '<button type="button" class="btn pri sm" data-act="retry" data-id="' + d.id + '">重新发送</button>' : '<span class="modal-foot-hint">按 Esc 或点击空白处关闭</span>') +
+          '<button type="button" class="btn sm" data-act="closeMsgModal">关闭</button>' +
+        '</div>' +
+      '</div></div>';
   }
 
   // ---- keys
@@ -1560,7 +1723,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
       '<div class="col g16" style="min-width:0"><div class="term col g12"><div class="term-head"><div class="wrap center g10">' + termDots() + '<span class="mono" style="font-size:12px;color:#94A3B8">curl</span></div><button type="button" class="btn xs dark-ghost' + copyBtnCls('pgcurl') + '" data-act="copy" data-id="pgcurl">' + copyBtnLabel('pgcurl', '复制 curl') + '</button></div><pre class="mono" style="color:#E2E8F0;font-size:12.5px">' + esc(curlText()) + '</pre></div>' + resp + '</div></div></div>';
   }
 
-  function appView(anim) {
+  function appView(anim, modalAnim) {
     var v = { overview: overviewView, onboarding: onboarding, channels: channelsView, messages: messagesView, keys: keysView, playground: playgroundView }[S.view]();
     return '<div class="shell' + (S.navOpen ? ' drawer-open' : '') + '">' +
       mobileTopbar() +
@@ -1568,25 +1731,42 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
       sidebar() +
       '<main><div class="main-in' + (anim ? ' view-enter' : '') + '">' + v + '</div></main>' +
       mobileTabbar() +
-      '</div>';
+      '</div>' + msgDetailModal(modalAnim);
   }
 
   // ------------------------------------------------------------ render (animate only on view/step transition)
   var resetScroll = false;
   var lastViewKey = '';
+  var lastModalKey = '';
   function render() {
     var ae = document.activeElement, id = ae && ae.id, ss = null, se = null;
     if (id && ae.setSelectionRange) { try { ss = ae.selectionStart; se = ae.selectionEnd; } catch (e) {} }
     var y = window.scrollY;
+    var mb = document.getElementById('msg-modal-body');
+    var modalScroll = mb ? mb.scrollTop : 0;
     var viewKey = S.screen + ':' + S.view + ':' + (S.view === 'onboarding' && S.wiz ? S.wiz.step : '');
     var anim = viewKey !== lastViewKey;
     lastViewKey = viewKey;
-    var html = S.screen === 'loading' ? '<div class="muted" style="padding:64px;text-align:center">正在加载控制台…</div>' : S.screen === 'login' ? loginView(anim) : appView(anim);
+    var modalOpen = S.screen === 'app' && S.view === 'messages' && S.msgs.modalOpen;
+    var modalKey = modalOpen ? (S.msgs.sel || 'open') : '';
+    var modalAnim = modalOpen && modalKey !== lastModalKey;
+    lastModalKey = modalKey;
+    var html = S.screen === 'loading' ? '<div class="muted" style="padding:64px;text-align:center">正在加载控制台…</div>' : S.screen === 'login' ? loginView(anim) : appView(anim, modalAnim);
     if (S.toast) html += '<div class="toast box ' + (S.toast.kind === 'err' ? 'err' : 'ok') + '">' + esc(S.toast.msg) + '</div>';
+    if (S.screen === 'login') {
+      document.title = (S.auth.mode === 'register' ? '注册' : '登录') + ' · WeCom Notify';
+    } else if (S.screen === 'app') {
+      document.title = S.view === 'overview' ? 'WeCom Notify 控制台首页' : ((VIEW_TITLES[S.view] || '控制台') + ' · WeCom Notify');
+    }
     document.body.classList.toggle('drawer-open', S.screen === 'app' && S.navOpen);
+    document.body.classList.toggle('modal-open', modalOpen);
     $app.innerHTML = html;
     if (resetScroll) { window.scrollTo(0, 0); resetScroll = false; }
     else window.scrollTo(0, y);
+    if (modalOpen && !modalAnim) {
+      var mb2 = document.getElementById('msg-modal-body');
+      if (mb2) mb2.scrollTop = modalScroll;
+    }
     if (id) { var el = document.getElementById(id); if (el) { el.focus(); if (ss != null) { try { el.setSelectionRange(ss, se); } catch (e) {} } } }
   }
 
@@ -1619,30 +1799,31 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
   var A = {
     toggleNav: function () { S.navOpen = !S.navOpen; },
     closeNav: function () { S.navOpen = false; },
-    msgBack: function () { S.msgs.mobileDetail = false; resetScroll = true; },
+    closeMsgModal: function () { S.msgs.modalOpen = false; S.msgs.sel = null; S.msgs.detail = null; S.msgs.detailLoading = false; },
     authMode: function () { S.auth.mode = S.auth.mode === 'login' ? 'register' : 'login'; S.auth.error = null; },
     logout: async function () {
       try { await api('POST', '/v1/auth/logout', {}); } catch (e) {}
       S.screen = 'login'; S.navOpen = false; S.me = null; S.toast = null; resetScroll = true;
+      S.msgs.modalOpen = false; S.msgs.sel = null; S.msgs.detail = null; S.msgs.detailLoading = false;
       S.auth = { mode: 'login', email: S.auth.email, password: '', busy: false, error: null };
       S.pg.key = ''; S.pg.keyId = ''; S.pg.mode = 'select'; S.pg.resp = null; S.chUsers = {}; S.reveal = ''; S.revealExp = null;
+      syncUrl('overview', true);
     },
     nav: async function (id) {
+      if (!VALID_VIEWS[id]) return;
       if (id === 'onboarding' && S.wiz && S.wiz.wx === 'ok') S.wiz = newWizard();
       S.view = id; S.navOpen = false; resetScroll = true;
-      if (id === 'messages') S.msgs.mobileDetail = false;
-      if (id === 'overview') { await Promise.all([loadChannels(), loadKeys(), loadMessages(true)]); }
-      if (id === 'messages') await loadMessages(true);
-      if (id === 'channels') await loadChannels();
-      if (id === 'keys') await loadKeys();
-      if (id === 'playground') { await Promise.all([loadChannels(), loadKeys()]); await ensurePgUsers(); }
+      S.msgs.modalOpen = false; S.msgs.sel = null; S.msgs.detail = null; S.msgs.detailLoading = false;
+      syncUrl(id); render();
+      await loadViewData(id);
     },
     navHook: async function () {
       S.view = 'channels'; S.navOpen = false; resetScroll = true;
       S.hook = { open: true, name: '', url: '', error: null, busy: false };
+      syncUrl('channels'); render();
       await loadChannels();
     },
-    newWizard: function () { S.wiz = newWizard(); S.view = 'onboarding'; S.navOpen = false; resetScroll = true; },
+    newWizard: function () { S.wiz = newWizard(); S.view = 'onboarding'; S.navOpen = false; resetScroll = true; syncUrl('onboarding'); },
     help: function (id) { S.wiz.help = S.wiz.help === id ? '' : id; },
     guide: function () { S.wiz.guide = !S.wiz.guide; },
     guideOpen: function () { S.wiz.guide = true; },
@@ -1684,10 +1865,16 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
       } catch (e) { w.testError = e.error; }
     },
     wx: function (id) { S.wiz.wx = id; },
-    viewMsg: async function (id) { S.view = 'messages'; S.navOpen = false; S.msgs.filter = 'all'; S.msgs.sel = id; S.msgs.mobileDetail = true; resetScroll = true; await loadMessages(true); },
+    viewMsg: async function (id) {
+      var hit = S.msgs.items.filter(function (x) { return x.id === id; })[0];
+      S.view = 'messages'; S.navOpen = false; S.msgs.filter = 'all';
+      S.msgs.sel = id; S.msgs.modalOpen = true; S.msgs.detail = hit ? Object.assign({}, hit) : null; S.msgs.detailLoading = true;
+      resetScroll = true; syncUrl('messages'); render();
+      await loadMessages(true);
+    },
     verifyOpen: function (id) { S.verifyFor = id; S.verifySecret = ''; },
     verifyClose: function () { S.verifyFor = ''; },
-    testCh: async function (id) { S.pg.ch = id; S.view = 'playground'; S.navOpen = false; resetScroll = true; await Promise.all([loadChannels(), loadKeys()]); await ensurePgUsers(); },
+    testCh: async function (id) { S.pg.ch = id; S.view = 'playground'; S.navOpen = false; resetScroll = true; syncUrl('playground'); render(); await Promise.all([loadChannels(), loadKeys()]); await ensurePgUsers(); },
     verifyGo: async function (id) {
       S.busyCh = id; render();
       try { await api('POST', '/v1/channels/' + id + '/verify', S.verifySecret ? { secret: S.verifySecret } : {}); toast('验证通过，通道已恢复'); S.verifyFor = ''; }
@@ -1698,13 +1885,23 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
     delCh: async function (id) { try { await api('DELETE', '/v1/channels/' + id); toast('通道已删除'); } catch (e) { toast(e.error.message, 'err'); } S.delAsk = ''; await loadChannels(); },
     hookOpen: function () { S.hook = { open: true, name: '', url: '', error: null, busy: false }; },
     hookClose: function () { S.hook.open = false; },
-    filter: async function (id) { S.msgs.filter = id; S.msgs.sel = null; S.msgs.detail = null; S.msgs.mobileDetail = false; await loadMessages(true); },
-    pickMsg: async function (id) { S.msgs.sel = id; S.msgs.mobileDetail = true; if (window.innerWidth <= 960) resetScroll = true; await loadDetail(id); },
+    filter: async function (id) { S.msgs.filter = id; S.msgs.sel = null; S.msgs.detail = null; S.msgs.modalOpen = false; S.msgs.detailLoading = false; await loadMessages(true); },
+    pickMsg: async function (id) {
+      var hit = S.msgs.items.filter(function (x) { return x.id === id; })[0];
+      S.msgs.sel = id; S.msgs.modalOpen = true;
+      S.msgs.detail = hit ? Object.assign({}, hit) : null;
+      S.msgs.detailLoading = true;
+      render();
+      await loadDetail(id);
+    },
     more: async function () { await loadMessages(false); },
     refresh: async function () { await loadMessages(true); },
     retry: async function (id) {
-      try { var r = await api('POST', '/v1/messages/' + id + '/retry', {}); S.msgs.sel = r.data.id; S.msgs.filter = 'all'; await loadMessages(true); toast('已重新入队'); }
-      catch (e) { toast(e.error.message + (e.error.fix ? '：' + e.error.fix : ''), 'err'); }
+      try {
+        var r = await api('POST', '/v1/messages/' + id + '/retry', {});
+        S.msgs.sel = r.data.id; S.msgs.filter = 'all'; S.msgs.modalOpen = true; S.msgs.detail = null; S.msgs.detailLoading = true;
+        await loadMessages(true); toast('已重新入队');
+      } catch (e) { toast(e.error.message + (e.error.fix ? '：' + e.error.fix : ''), 'err'); }
     },
     newKeyOpen: function () { S.newKey = { name: '', ch: '', rate: 60, exp: '', error: null }; S.reveal = ''; S.revealExp = null; },
     newKeyClose: function () { S.newKey = null; },
@@ -1791,6 +1988,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
   $app.addEventListener('click', function (e) {
     var t = e.target.closest('[data-act]');
     if (!t || t.disabled) return;
+    if (t.dataset.selfOnly && e.target !== t) return;
     e.preventDefault();
     run(A[t.dataset.act], t.dataset.id, t);
   });
@@ -1815,8 +2013,27 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
     if (RERENDER_ON_INPUT[t.dataset.bind]) render();
   }
 
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.navOpen) { S.navOpen = false; render(); } });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (S.msgs.modalOpen) { A.closeMsgModal(); render(); }
+    else if (S.navOpen) { S.navOpen = false; render(); }
+  });
   window.addEventListener('resize', function () { if (window.innerWidth > 900 && S.navOpen) { S.navOpen = false; render(); } });
+  window.addEventListener('popstate', function () {
+    if (S.screen === 'login') {
+      S.auth.mode = new URLSearchParams(location.search).get('mode') === 'register' ? 'register' : 'login';
+      S.auth.error = null;
+      render();
+      return;
+    }
+    if (S.screen !== 'app') return;
+    var next = viewFromLocation() || (S.channels.length ? 'overview' : 'onboarding');
+    if (next === 'onboarding' && !S.wiz) S.wiz = newWizard();
+    S.view = next; S.navOpen = false; resetScroll = true;
+    S.msgs.modalOpen = false; S.msgs.sel = null; S.msgs.detail = null; S.msgs.detailLoading = false;
+    syncUrl(next, true); render();
+    run(loadViewData, next);
+  });
 
   render();
   boot();

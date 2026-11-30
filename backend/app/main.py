@@ -468,7 +468,13 @@ async def landing(request: Request):
     return await console(request)
 
 
+CONSOLE_VIEWS = frozenset({"overview", "onboarding", "channels", "messages", "keys", "playground"})
+
+
 async def console(request: Request):
+    view = request.path_params.get("view")
+    if view is not None and view not in CONSOLE_VIEWS:
+        return Response("not found", status_code=404)
     if CONSOLE.exists():
         return FileResponse(CONSOLE, media_type="text/html; charset=utf-8")
     return Response("console not found", status_code=404)
@@ -487,6 +493,8 @@ routes = [
     Route("/", landing),
     Route("/console", console),
     Route("/console/", console),
+    Route("/console/{view}", console),
+    Route("/console/{view}/", console),
     Route("/login", console),
     Route("/healthz", healthz),
     Route("/favicon.ico", lambda request: Response(status_code=204)),
