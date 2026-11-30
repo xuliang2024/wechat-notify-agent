@@ -130,6 +130,11 @@ a{color:inherit;text-decoration:none}
 }
 .inp-act:hover{background:var(--line);color:var(--ink)}
 .inp:focus{outline:none;border-color:var(--pri);background:#fff;box-shadow:0 0 0 3.5px var(--pri-ring)}
+select.inp{
+  appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-size:15px;
+}
 textarea.inp{padding:11px 13px;line-height:1.6;resize:vertical;min-height:104px}
 
 /* ===== Layout Helpers ===== */
@@ -677,6 +682,99 @@ main{padding:28px 36px 56px;min-width:0}
 .att-wrap{border:1px solid var(--line);border-radius:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .att-wrap>div{min-width:340px}
 
+/* ===== Playground Workbench ===== */
+.pg-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
+.pg-form-card{padding:0;gap:0;overflow:hidden;min-width:0}
+.pg-pane-head{
+  flex:none;height:52px;padding:0 20px;border-bottom:1px solid var(--line);
+  background:rgba(248,250,252,.82);display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.pg-pane-title{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--ink)}
+.pg-method{
+  font-size:11px;font-weight:800;letter-spacing:.03em;padding:2px 7px;border-radius:6px;
+  background:var(--pri-soft);color:var(--pri);border:1px solid var(--pri-bd);
+}
+.pg-form-body{flex:1;padding:20px 22px;display:flex;flex-direction:column;gap:16px}
+.pg-field-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pg-field-lbl{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--ink)}
+.pg-field-code{
+  font-size:11px;font-weight:600;color:var(--muted);padding:1px 6px;border-radius:6px;
+  background:var(--surface-3);border:1px solid var(--line);
+}
+.pg-perm{
+  display:flex;align-items:flex-start;gap:7px;
+  font-size:12px;color:var(--dim);line-height:1.5;
+  background:rgba(248,250,252,.92);border:1px solid var(--line);border-radius:10px;padding:8px 11px;
+}
+.pg-perm svg{color:var(--pri);flex:none;margin-top:2px}
+.pg-perm>span{flex:1;min-width:0}
+.pg-ch-btn{
+  font:inherit;font-size:13px;font-weight:600;min-height:36px;padding:0 13px;border-radius:10px;
+  border:1px solid var(--line-strong);background:#fff;color:var(--dim);cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px;
+  transition:all .18s var(--ease-spring);
+}
+.pg-ch-btn:hover:not(:disabled){border-color:#93C5FD;color:var(--ink);background:var(--pri-soft);transform:translateY(-1px)}
+.pg-ch-btn.on{
+  border-color:var(--pri);background:linear-gradient(135deg,#EFF6FF 0%,#DBEAFE 100%);
+  color:var(--pri-hover);font-weight:700;box-shadow:0 4px 12px -6px rgba(37,99,235,.45);
+}
+.pg-ch-btn:disabled{opacity:.45;cursor:not-allowed}
+.pg-ch-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--wx)}
+.pg-ch-dot.bad{background:var(--err)}
+.pg-ch-tag{font-size:11px;font-weight:600;color:var(--muted);padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid var(--line)}
+.pg-ch-btn.on .pg-ch-tag{border-color:#BFDBFE;color:var(--pri)}
+.pg-sep{border:none;border-top:1px solid #F1F5F9;margin:2px 0}
+.pg-form-foot{
+  flex:none;padding:15px 22px;border-top:1px solid var(--line);background:rgba(248,250,252,.62);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.pg-side{display:flex;flex-direction:column;gap:18px;min-width:0}
+.pg-term{padding:0;overflow:hidden;flex:none}
+.pg-term-head{
+  height:52px;padding:0 18px;border-bottom:1px solid rgba(148,163,184,.14);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.pg-term-tabs{
+  display:inline-flex;gap:3px;padding:3px;border-radius:9px;
+  background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.2);
+}
+.pg-term-tab{
+  font:inherit;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:6px;
+  border:none;background:transparent;color:#94A3B8;cursor:pointer;transition:all .15s;
+}
+.pg-term-tab:hover{color:#E2E8F0}
+.pg-term-tab.on{background:rgba(255,255,255,.14);color:#F8FAFC}
+.pg-term-body{padding:16px 18px;max-height:240px;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.35) transparent}
+.pg-resp-card{padding:0;gap:0;overflow:hidden;flex:1;min-height:240px;min-width:0}
+.pg-resp-body{flex:1;padding:18px 20px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.pg-resp-pre{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:12px;
+  padding:13px 15px;font-size:12.5px;line-height:1.6;flex:1;overflow:auto;max-height:260px;
+  scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.4) transparent;
+}
+.pg-resp-live{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:10px 13px;border-radius:11px;background:rgba(248,250,252,.92);border:1px solid var(--line);
+}
+.pg-resp-empty{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:28px 20px;text-align:center;color:var(--muted);
+}
+.pg-resp-ico{
+  width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#EFF6FF 0%,#F1F5F9 100%);
+  border:1px solid var(--line);color:var(--pri);display:flex;align-items:center;justify-content:center;
+}
+.pg-resp-hints{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}
+.pg-resp-hint{
+  font-size:11.5px;font-weight:600;color:var(--dim);padding:3px 9px;border-radius:999px;
+  background:var(--surface-2);border:1px solid var(--line);
+}
+.pg-resp-foot{
+  flex:none;padding:13px 20px;border-top:1px solid var(--line);background:rgba(248,250,252,.62);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+
 pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .meter{height:6px;border-radius:999px;background:var(--surface-3);overflow:hidden}
 .meter>i{display:block;height:100%;border-radius:999px;transition:width .2s var(--ease-out)}
@@ -691,7 +789,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
 @media (max-width:1024px){
   main{padding:24px 24px 48px}
   .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ov-grid,.ch-cards{grid-template-columns:1fr}
+  .ov-grid,.ch-cards,.pg-layout{grid-template-columns:1fr}
   .stepper{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stepper-rail{display:none}
 }
@@ -844,6 +942,12 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
   .member-info{flex-direction:column;align-items:flex-start;gap:1px}
   .wiz-actions{width:100%;flex-direction:column}
   .wiz-actions .btn{width:100%}
+  .pg-form-card,.pg-resp-card{padding:0;gap:0}
+  .pg-term{padding:0}
+  .pg-pane-head,.pg-term-head{height:48px;padding:0 14px}
+  .pg-form-body,.pg-resp-body{padding:16px 14px}
+  .pg-term-body{padding:14px}
+  .pg-form-foot,.pg-resp-foot{padding:13px 14px}
   .pg-submit{width:100%;align-self:stretch !important}
   .chip{min-height:34px;padding:6px 12px}
 }
@@ -970,7 +1074,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
     msgs: { items: [], counts: {}, filter: 'all', next: null, sel: null, detail: null, detailLoading: false, modalOpen: false },
     newKey: null, reveal: '', revealExp: null, copied: '', revokeAsk: '', delAsk: '', verifyFor: '', verifySecret: '', busyCh: '',
     hook: { open: false, name: '', url: '', error: null, busy: false },
-    pg: { mode: 'select', keyId: '', key: '', showKey: false, ch: '', to: '@all', content: 'WeCom Notify：来自发送调试台的消息', idem: '', resp: null, busy: false }
+    pg: { mode: 'select', keyId: '', key: '', showKey: false, ch: '', to: '@all', content: 'WeCom Notify：来自发送调试台的消息', idem: '', tab: 'curl', resp: null, busy: false }
   };
   function newWizard() {
     return {
@@ -1658,6 +1762,10 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
     return 'curl -X POST ' + location.origin + '/v1/messages \\\n  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\\n' + (p.idem ? '  -H "Idempotency-Key: ' + p.idem + '" \\\n' : '') +
       '  -H "Content-Type: application/json" \\\n  -d \'' + JSON.stringify({ channel_id: p.ch || undefined, to: to, content: p.content }) + '\'';
   }
+  function pgPayloadText() {
+    var p = S.pg, to = p.to.split(/[,，\s]+/).filter(Boolean);
+    return JSON.stringify({ channel_id: p.ch || undefined, to: to, content: p.content }, null, 2);
+  }
   function playgroundView() {
     var p = S.pg, b = bytes(p.content), pct = Math.min(100, Math.round((b / 2048) * 100)), r = p.resp;
     var ak = activeKeys(), curKey = ak.filter(function (k) { return k.id === p.keyId; })[0];
@@ -1670,23 +1778,26 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
         ? ak.map(function (k) { return '<option value="' + esc(k.id) + '"' + (p.keyId === k.id ? ' selected' : '') + '>' + esc(k.name) + '（' + esc(k.prefix) + '…）</option>'; }).join('')
         : '<option value="">暂无可用 Key</option>';
       var permInfo = curKey
-        ? '<div class="hint" style="font-size:12px"><b>这把 Key 的权限：</b>' +
+        ? '<div class="pg-perm">' + svgPath('M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', 14) + '<span><b>这把 Key 的权限：</b>' +
           (allowedIds ? '仅限通道 ' + allowedIds.map(chNameById).map(esc).join('、') : '全部通道') +
           ' · ' + curKey.rate_limit_per_min + ' 条/分' +
-          (curKey.expires_at ? ' · ' + fmtDay(curKey.expires_at) + ' 到期' : ' · 永不过期') + '</div>'
+          (curKey.expires_at ? ' · ' + fmtDay(curKey.expires_at) + ' 到期' : ' · 永不过期') + '</span></div>'
         : '<div class="box warn" style="font-size:12.5px">暂无可用 Key，请先 <button type="button" class="link" data-act="nav" data-id="keys">创建 Key</button> 或粘贴明文 Key。</div>';
-      keySection = '<div class="col g6"><div class="wrap between center"><label for="pg-key-id" class="lbl">API Key</label><button type="button" class="link" data-act="pgMode" data-id="raw" style="font-size:12.5px">改用粘贴明文 Key</button></div>' +
+      keySection = '<div class="col g6"><div class="pg-field-head"><label for="pg-key-id" class="pg-field-lbl">API Key<span class="pg-field-code mono">Bearer</span></label><button type="button" class="link" data-act="pgMode" data-id="raw" style="font-size:12.5px">改用粘贴明文 Key</button></div>' +
         '<select class="inp" id="pg-key-id" data-bind="pg.keyId">' + keyOpts + '</select>' + permInfo + '</div>';
     } else {
       var keyInp = '<div class="inp-wrap"><input class="inp mono has-act" id="pg-key" data-bind="pg.key" type="' + (p.showKey ? 'text' : 'password') + '" autocomplete="off" value="' + esc(p.key) + '" placeholder="wk_live_…">' +
         '<button type="button" class="inp-act" data-act="togglePgKey">' + (p.showKey ? '隐藏' : '显示') + '</button></div>';
-      keySection = '<div class="col g6"><div class="wrap between center"><label for="pg-key" class="lbl">API Key（明文）</label><button type="button" class="link" data-act="pgMode" data-id="select" style="font-size:12.5px">改用选择已有 Key</button></div>' +
+      keySection = '<div class="col g6"><div class="pg-field-head"><label for="pg-key" class="pg-field-lbl">API Key（明文）<span class="pg-field-code mono">Bearer</span></label><button type="button" class="link" data-act="pgMode" data-id="select" style="font-size:12.5px">改用选择已有 Key</button></div>' +
         keyInp + '<span class="muted" style="font-size:12px">仅存页面内存，刷新即清空</span></div>';
     }
 
     var opts = S.channels.map(function (c) {
       var denied = p.mode === 'select' && allowedIds && allowedIds.indexOf(c.id) < 0;
-      return '<button type="button" class="btn sm' + (p.ch === c.id ? ' on' : '') + '" data-act="pgCh" data-id="' + c.id + '"' + (denied ? ' disabled title="当前 Key 未授权此通道"' : '') + '>' + esc(c.name) + (c.status !== 'active' ? '（失效）' : '') + '</button>';
+      var ok = c.status === 'active';
+      return '<button type="button" class="pg-ch-btn' + (p.ch === c.id ? ' on' : '') + '" data-act="pgCh" data-id="' + c.id + '"' + (denied ? ' disabled title="当前 Key 未授权此通道"' : '') + '>' +
+        '<span class="pg-ch-dot' + (ok ? '' : ' bad') + '"></span><span>' + esc(c.name) + (ok ? '' : '（失效）') + '</span>' +
+        '<span class="pg-ch-tag">' + (c.kind === 'wecom_app' ? '自建应用' : '群机器人') + '</span></button>';
     }).join('');
 
     var toList = p.to.split(/[,，\s]+/).filter(Boolean);
@@ -1703,24 +1814,55 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
         (chUsers && chUsers.loading ? '<span class="muted" style="font-size:12px;align-self:center">读取成员中…</span>' : '') + '</div>';
     }
 
-    var resp = '';
+    var isJsonTab = p.tab === 'json';
+    var previewCode = isJsonTab ? pgPayloadText() : curlText();
+    var copyId = isJsonTab ? 'pgjson' : 'pgcurl';
+    var copyLbl = isJsonTab ? '复制 JSON' : '复制 curl';
+
+    var respCard = '';
     if (r) {
       var good = r.status < 400;
-      resp = '<div class="card spot panel-pop" style="padding:18px 20px;gap:12px"><div class="wrap center g10"><span class="mono" style="font-size:12.5px;font-weight:800;border-radius:8px;padding:3px 10px;background:' + (good ? '#ECFDF5' : '#FEF2F2') + ';color:' + (good ? '#065F46' : '#991B1B') + ';border:1px solid ' + (good ? '#A7F3D0' : '#FECACA') + '">HTTP ' + r.status + '</span>' + (r.replayed ? '<span class="dim" style="font-size:12.5px;font-weight:600">Idempotency-Key 重复：没有重复发送</span>' : '') + '</div>' +
-        '<pre class="mono" style="background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:13px 14px;font-size:12.5px">' + esc(r.body) + '</pre>' +
-        (r.live ? '<div class="wrap center g8"><span class="dim" style="font-size:12.5px;font-weight:600">实时状态</span>' + badge(r.live) + (r.live.wecom_msgid ? '<span class="mono muted" style="font-size:12px">msgid ' + esc(r.live.wecom_msgid) + '</span>' : '') + '</div>' : '') +
-        (r.id ? '<button class="link" data-act="viewMsg" data-id="' + r.id + '" style="align-self:flex-start">在消息记录中查看 →</button>' : '') + '</div>';
+      var statusBadge = '<span class="mono" style="font-size:12px;font-weight:800;border-radius:7px;padding:2px 9px;background:' + (good ? '#ECFDF5' : '#FEF2F2') + ';color:' + (good ? '#065F46' : '#991B1B') + ';border:1px solid ' + (good ? '#A7F3D0' : '#FECACA') + '">HTTP ' + r.status + '</span>';
+      respCard = '<div class="card spot pg-resp-card panel-pop">' +
+        '<div class="pg-pane-head"><div class="wrap center g8"><span class="pg-pane-title">响应结果</span>' + statusBadge + '</div>' +
+        '<div class="wrap center g6"><button type="button" class="btn xs' + copyBtnCls('pgresp') + '" data-act="copy" data-id="pgresp">' + copyBtnLabel('pgresp', '复制 JSON') + '</button><button type="button" class="btn xs" data-act="pgClearResp">清空</button></div></div>' +
+        '<div class="pg-resp-body">' +
+        (r.replayed ? '<div class="box info" style="padding:9px 12px;font-size:12.5px;font-weight:600">Idempotency-Key 重复：没有重复发送</div>' : '') +
+        '<pre class="mono pg-resp-pre">' + esc(r.body) + '</pre>' +
+        (r.live ? '<div class="pg-resp-live"><div class="wrap center g8"><span class="dim" style="font-size:12.5px;font-weight:600">实时状态</span>' + badge(r.live) + '</div>' + (r.live.wecom_msgid ? '<span class="mono muted" style="font-size:11.5px;overflow-wrap:anywhere">msgid ' + esc(r.live.wecom_msgid) + '</span>' : '') + '</div>' : '') +
+        '</div>' +
+        (r.id ? '<div class="pg-resp-foot"><span class="muted" style="font-size:12px">已写入消息记录，可追踪完整尝试流水</span><button type="button" class="link" data-act="viewMsg" data-id="' + r.id + '">在消息记录中查看 →</button></div>' : '') +
+        '</div>';
+    } else {
+      respCard = '<div class="card spot pg-resp-card">' +
+        '<div class="pg-pane-head"><span class="pg-pane-title">响应结果</span><span class="sub-badge" style="font-size:11.5px;padding:2px 9px">等待发送</span></div>' +
+        '<div class="pg-resp-empty">' +
+        '<span class="pg-resp-ico">' + svgPath('M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z', 19) + '</span>' +
+        '<span style="font-weight:700;color:var(--ink);font-size:14px">尚未发送请求</span>' +
+        '<span style="font-size:12.5px;max-width:300px;line-height:1.6">在左侧配置通道、接收人与正文后点击「发送请求」，此处将实时展示响应结果与投递状态</span>' +
+        '<div class="pg-resp-hints"><span class="pg-resp-hint">HTTP 状态码</span><span class="pg-resp-hint">JSON 响应体</span><span class="pg-resp-hint">实时投递回执</span></div>' +
+        '</div></div>';
     }
 
-    return '<div class="col g20"><div class="wrap center g10"><h1>发送调试</h1><span class="sub-badge mono">POST /v1/messages · 真实发送</span></div><div class="grid2">' +
-      '<form class="card spot" style="padding:24px;gap:16px" data-submit="pgSend">' +
+    return '<div class="col g20">' +
+      '<div class="wrap center between g12 page-head">' +
+      '<div class="wrap center g10"><h1>发送调试</h1><span class="sub-badge mono">POST /v1/messages · 真实发送</span></div>' +
+      '<div class="wrap g8 page-acts"><button type="button" class="btn sm" data-act="nav" data-id="keys">管理 Keys</button><button type="button" class="btn sm" data-act="nav" data-id="messages">消息记录 →</button></div></div>' +
+      '<div class="pg-layout">' +
+      '<form class="card spot pg-form-card" data-submit="pgSend">' +
+      '<div class="pg-pane-head"><span class="pg-pane-title"><span class="pg-method mono">POST</span>请求配置</span><span class="mono muted" style="font-size:12px">/v1/messages</span></div>' +
+      '<div class="pg-form-body">' +
       keySection +
-      '<div class="col g6"><span class="lbl">channel_id</span><div class="wrap g8">' + (opts || '<span class="muted" style="font-size:12.5px">暂无通道</span>') + '</div></div>' +
-      '<div class="col g6"><label for="pg-to" class="lbl">to（逗号分隔或 @all）</label><input class="inp mono" id="pg-to" data-bind="pg.to" placeholder="@all 或 alice, bob" value="' + esc(p.to) + '">' + chipsHtml + '</div>' +
-      '<div class="col g6"><label for="pg-content" class="wrap between"><span class="lbl">content</span><span class="mono" style="font-size:12px;font-weight:700;color:' + (b > 2048 ? 'var(--err)' : 'var(--muted)') + '">' + b + ' / 2048 字节</span></label><textarea class="inp" id="pg-content" data-bind="pg.content" rows="4">' + esc(p.content) + '</textarea><div class="meter"><i style="width:' + pct + '%;background:' + (b > 2048 ? 'var(--err)' : 'linear-gradient(90deg,#2563EB,#07C160)') + '"></i></div></div>' +
-      '<div class="col g6"><label for="pg-idem" class="lbl">Idempotency-Key（可选）</label><div class="wrap g8"><input id="pg-idem" data-bind="pg.idem" class="inp mono" style="flex:1 1 160px;min-width:0" value="' + esc(p.idem) + '" placeholder="防重键"><button type="button" class="btn sm" data-act="newIdem" style="min-height:42px">生成</button></div></div>' +
-      '<button class="btn pri pg-submit" type="submit" style="align-self:flex-start"' + (p.busy ? ' disabled' : '') + '>' + (p.busy ? '发送中…' : '发送请求') + '</button></form>' +
-      '<div class="col g16" style="min-width:0"><div class="term col g12"><div class="term-head"><div class="wrap center g10">' + termDots() + '<span class="mono" style="font-size:12px;color:#94A3B8">curl</span></div><button type="button" class="btn xs dark-ghost' + copyBtnCls('pgcurl') + '" data-act="copy" data-id="pgcurl">' + copyBtnLabel('pgcurl', '复制 curl') + '</button></div><pre class="mono" style="color:#E2E8F0;font-size:12.5px">' + esc(curlText()) + '</pre></div>' + resp + '</div></div></div>';
+      '<div class="col g6"><div class="pg-field-head"><span class="pg-field-lbl">目标通道<span class="pg-field-code mono">channel_id</span></span></div><div class="wrap g8">' + (opts || '<span class="muted" style="font-size:12.5px">暂无通道</span>') + '</div></div>' +
+      '<div class="col g6"><div class="pg-field-head"><label for="pg-to" class="pg-field-lbl">接收人<span class="pg-field-code mono">to</span></label><span class="muted" style="font-size:12px">逗号分隔或 @all</span></div><input class="inp mono" id="pg-to" data-bind="pg.to" placeholder="@all 或 alice, bob" value="' + esc(p.to) + '">' + chipsHtml + '</div>' +
+      '<hr class="pg-sep">' +
+      '<div class="col g6"><div class="pg-field-head"><label for="pg-content" class="pg-field-lbl">消息内容<span class="pg-field-code mono">content</span></label><span class="mono" style="font-size:12px;font-weight:700;color:' + (b > 2048 ? 'var(--err)' : 'var(--muted)') + '">' + b + ' / 2048 字节</span></div><textarea class="inp" id="pg-content" data-bind="pg.content" rows="4">' + esc(p.content) + '</textarea><div class="meter"><i style="width:' + pct + '%;background:' + (b > 2048 ? 'var(--err)' : 'linear-gradient(90deg,#2563EB,#07C160)') + '"></i></div></div>' +
+      '<div class="col g6"><div class="pg-field-head"><label for="pg-idem" class="pg-field-lbl">防重键<span class="pg-field-code mono">Idempotency-Key</span></label><span class="muted" style="font-size:12px">可选</span></div><div class="wrap g8"><input id="pg-idem" data-bind="pg.idem" class="inp mono" style="flex:1 1 160px;min-width:0" value="' + esc(p.idem) + '" placeholder="输入或生成唯一防重键"><button type="button" class="btn sm" data-act="newIdem" style="min-height:42px">生成</button></div></div>' +
+      '</div>' +
+      '<div class="pg-form-foot"><button class="btn pri pg-submit" type="submit"' + (p.busy ? ' disabled' : '') + '>' + (p.busy ? '发送中…' : '发送请求') + '</button><span class="muted" style="font-size:12px">将向所选通道真实推送</span></div></form>' +
+      '<div class="pg-side">' +
+      '<div class="term pg-term"><div class="pg-term-head"><div class="wrap center g10">' + termDots() + '<div class="pg-term-tabs"><button type="button" class="pg-term-tab' + (!isJsonTab ? ' on' : '') + '" data-act="pgTab" data-id="curl">cURL</button><button type="button" class="pg-term-tab' + (isJsonTab ? ' on' : '') + '" data-act="pgTab" data-id="json">JSON</button></div></div><button type="button" class="btn xs dark-ghost' + copyBtnCls(copyId) + '" data-act="copy" data-id="' + copyId + '">' + copyBtnLabel(copyId, copyLbl) + '</button></div><div class="pg-term-body"><pre class="mono" style="color:#E2E8F0;font-size:12.5px">' + esc(previewCode) + '</pre></div></div>' +
+      respCard + '</div></div></div>';
   }
 
   function appView(anim, modalAnim) {
@@ -1852,6 +1994,8 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
         wizenv: S.wiz && S.wiz.key ? envText() : '',
         reveal: S.reveal,
         pgcurl: curlText(),
+        pgjson: pgPayloadText(),
+        pgresp: S.pg.resp ? S.pg.resp.body : '',
         ovcurl: quickCurlText()
       };
       copy(map[id] || '', id);
@@ -1912,6 +2056,8 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.65;overflo
     revoke: async function (id) { try { await api('DELETE', '/v1/keys/' + id); } catch (e) { toast(e.error.message, 'err'); } S.revokeAsk = ''; await loadKeys(); },
     pgMode: async function (id) { S.pg.mode = id; if (id === 'select') { ensurePgDefaults(); await ensurePgUsers(); } },
     pgCh: async function (id) { S.pg.ch = id; await ensurePgUsers(); },
+    pgTab: function (id) { S.pg.tab = id; },
+    pgClearResp: function () { S.pg.resp = null; },
     pgChip: function (id) {
       if (id === '@all') { S.pg.to = '@all'; return; }
       var list = S.pg.to.split(/[,，\s]+/).filter(function (x) { return x && x !== '@all'; });
