@@ -1,0 +1,5 @@
+starlette>=0.37
+uvicorn>=0.29
+pydantic>=2.6
+cryptography>=42
+asyncpg>=0.29

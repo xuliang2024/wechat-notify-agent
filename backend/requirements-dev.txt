@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+# 可选：浏览器端到端（tests/e2e_console.py）
+# playwright>=1.45

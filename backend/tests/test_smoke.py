@@ -1,0 +1,22 @@
+async def test_happy_path(env):
+    ch, key, agent = await env.ready()
+    r = await agent.post("/v1/messages", {"channel_id": ch["id"], "to": ["alice"], "content": "hello"})
+    assert r.status == 202, r
+    await env.drain()
+    r = await agent.get(f"/v1/messages/{r.json()['id']}")
+    assert r.json()["status"] == "sent", r
+
+
+async def test_landing_and_console_routes(env):
+    home = await env.client.get("/")
+    assert home.status == 200
+    assert "全部直接发到个人微信" in home.text and "/console" in home.text and "MIT" in home.text
+
+    hz = await env.client.get("/healthz")
+    assert hz.status == 200 and hz.json()["service"] == "wecom-notify"
+
+    for path in ("/console", "/console/", "/login"):
+        r = await env.client.get(path)
+        assert r.status == 200, path
+        assert "WeCom Notify 控制台首页" in r.text, path
+

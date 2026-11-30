@@ -1,0 +1,52 @@
+# WeCom Notify — 一键自托管编排（PostgreSQL 16 + 应用服务含进程内 Worker）
+#
+# 快速启动：
+#   cp .env.example .env
+#   # 编辑 .env，填入 WECOM_MASTER_KEY 和 POSTGRES_PASSWORD
+#   docker compose up -d
+#
+# 仅启动数据库（用于本地开发）：
+#   docker compose up -d db
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-wecom_notify}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-wecom_notify}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-wecom_notify}
+      WECOM_MASTER_KEY: ${WECOM_MASTER_KEY:?请在 .env 中设置 WECOM_MASTER_KEY}
+      WECOM_MASTER_KEYS: ${WECOM_MASTER_KEYS:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:8000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-1}
+      WORKER_IN_PROCESS: ${WORKER_IN_PROCESS:-1}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      RECIPIENT_LIMIT_PER_MIN: ${RECIPIENT_LIMIT_PER_MIN:-20}
+      PORT: "8000"
+    ports:
+      - "${PORT:-8000}:8000"
+
+volumes:
+  pgdata:

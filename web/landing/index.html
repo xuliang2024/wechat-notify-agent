@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeCom Notify — 免费开源的企业微信推送网关，结果直达个人微信</title>
+<meta name="description" content="免费开源（MIT）的 AI Agent 与自动化脚本消息推送网关，支持 Docker 一键自托管，亦提供 botcall.me 公益演示站。借由企业微信官方通道，一条 HTTP 请求让结果直达个人微信。">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563EB'/%3E%3Cpath d='M21.5 13a5.5 5.5 0 1 0-11 0c0 5.5-2.5 7.5-2.5 7.5h16s-2.5-2-2.5-7.5' fill='none' stroke='%23fff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M14.3 23.5a2 2 0 0 0 3.4 0' fill='none' stroke='%23fff' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#F8FAFC;--surface:#FFFFFF;--surface-2:#F1F5F9;--ink:#0F172A;--dim:#334155;--muted:#64748B;
+  --line:#E2E8F0;--line-strong:#CBD5E1;
+  --pri:#2563EB;--pri-hover:#1D4ED8;--pri-soft:#EFF6FF;--pri-ring:rgba(37,99,235,.16);
+  --ok:#059669;--ok-bg:#ECFDF5;--ok-bd:#A7F3D0;
+  --warn:#D97706;--warn-bg:#FFFBEB;
+  --dark:#0B1120;--dark-2:#111A2E;--dark-line:rgba(148,163,184,.18);
+  --radius:14px;--shadow-sm:0 1px 2px rgba(15,23,42,.05);
+  --shadow-md:0 10px 30px -10px rgba(15,23,42,.1),0 2px 6px rgba(15,23,42,.04);
+  --shadow-lg:0 24px 56px -18px rgba(15,23,42,.18);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer}
+.mono{font-family:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+
+/* Header */
+.nav-wrap{
+  position:sticky;top:0;z-index:40;
+  background:rgba(248,250,252,.96);
+  border-bottom:1px solid rgba(226,232,240,.9);
+}
+.nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{
+  width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2563EB,#1D4ED8);
+  display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px -4px rgba(37,99,235,.45);flex:none;
+}
+.brand-name{font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.domain-pill{
+  font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;
+  background:var(--pri-soft);color:var(--pri);border:1px solid #BFDBFE;white-space:nowrap;
+}
+.nav-links{display:flex;align-items:center;gap:28px;color:var(--dim);font-size:14px;font-weight:500}
+.nav-links a{transition:color .15s}
+.nav-links a:hover{color:var(--pri)}
+.nav-cta{display:flex;align-items:center;gap:10px}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:42px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:600;
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  transition:all .15s ease;white-space:nowrap;box-shadow:var(--shadow-sm);
+}
+.btn:hover{background:var(--surface-2);border-color:#94A3B8}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 8px 20px -6px rgba(37,99,235,.5)}
+.btn.pri:hover{background:var(--pri-hover);border-color:var(--pri-hover);transform:translateY(-1px)}
+.btn.lg{min-height:48px;padding:0 22px;font-size:15px;border-radius:12px}
+.btn.sm{min-height:36px;padding:0 14px;font-size:13px;border-radius:8px}
+.btn.ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--dim)}
+.btn.ghost:hover{background:rgba(15,23,42,.05);color:var(--ink)}
+
+/* Hero */
+.hero{
+  position:relative;padding:64px 0 72px;
+  background:
+    radial-gradient(900px 440px at 85% -10%, rgba(37,99,235,.10), transparent 60%),
+    radial-gradient(700px 360px at 10% 10%, rgba(16,185,129,.08), transparent 60%);
+}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:44px;align-items:center}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;
+  background:#fff;border:1px solid var(--line);box-shadow:var(--shadow-sm);
+  font-size:12.5px;font-weight:600;color:var(--dim);margin-bottom:20px;
+}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(16,185,129,.18)}
+.hero h1{
+  margin:0 0 18px;font-size:clamp(32px,4.2vw,48px);line-height:1.15;letter-spacing:-.03em;font-weight:800;color:var(--ink);
+}
+.hero h1 em{
+  font-style:normal;
+  background:linear-gradient(120deg,#2563EB 0%,#0EA5E9 50%,#059669 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero-sub{margin:0 0 28px;font-size:17px;line-height:1.7;color:var(--dim);max-width:560px}
+.hero-sub strong{color:var(--ink);font-weight:600}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px}
+.trust-row{
+  display:flex;flex-wrap:wrap;gap:10px 20px;font-size:13px;color:var(--muted);
+  padding-top:20px;border-top:1px solid var(--line);
+}
+.trust-item{display:inline-flex;align-items:center;gap:6px}
+.trust-item svg{color:var(--ok);flex:none}
+
+/* Hero interactive card */
+.demo-shell{
+  background:var(--surface);border:1px solid var(--line);border-radius:20px;
+  padding:18px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:14px;
+}
+.demo-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.dtab{
+  border:1px solid var(--line);background:var(--surface-2);color:var(--dim);
+  font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:8px;
+}
+.dtab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.term-card{
+  background:var(--dark);border-radius:14px;padding:16px 18px;color:#E2E8F0;
+  border:1px solid var(--dark-line);position:relative;
+}
+.term-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px;color:#94A3B8}
+.dots{display:flex;gap:6px}
+.dots i{width:9px;height:9px;border-radius:50%;display:block;background:#334155}
+.dots i:first-child{background:#EF4444}.dots i:nth-child(2){background:#F59E0B}.dots i:nth-child(3){background:#10B981}
+.term-pre{margin:0;font-size:12.5px;line-height:1.65;white-space:pre-wrap;word-break:break-all;color:#E2E8F0}
+.hl-k{color:#93C5FD}.hl-s{color:#86EFAC}.hl-m{color:#FCD34D}.hl-c{color:#94A3B8}
+.pipe-line{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 14px;border-radius:10px;background:var(--pri-soft);border:1px solid #DBEAFE;font-size:12px;color:#1E40AF;
+}
+.pipe-step{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.wx-card{
+  background:#F8FAFC;border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.wx-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px}
+.wx-app{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--ink)}
+.wx-badge{width:22px;height:22px;border-radius:6px;background:#07C160;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.wx-bubble{
+  background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+  font-size:13.5px;line-height:1.6;color:var(--ink);box-shadow:var(--shadow-sm);
+}
+.wx-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
+
+/* Sections */
+section{padding:72px 0}
+.sec-alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sec-head{max-width:680px;margin-bottom:36px}
+.sec-tag{font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--pri);text-transform:uppercase;margin-bottom:8px;display:block}
+.sec-head h2{margin:0 0 10px;font-size:clamp(24px,3vw,34px);line-height:1.22;letter-spacing:-.02em}
+.sec-head p{margin:0;font-size:15.5px;color:var(--muted);line-height:1.7}
+
+/* Pain points & Core pillars */
+.pain-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.pcard{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:16px;padding:22px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.ptag{
+  align-self:flex-start;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;
+  background:#FEF2F2;color:#991B1B;border:1px solid #FECACA;
+}
+.pcard h3{margin:0;font-size:16px;font-weight:700;color:var(--ink)}
+.pcard p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.65}
+.core-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.core-card{
+  background:linear-gradient(135deg,#EFF6FF 0%,#FFFFFF 65%);border:1px solid #BFDBFE;
+  border-radius:18px;padding:24px 26px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-sm);
+}
+.core-head{display:flex;align-items:center;gap:12px}
+.core-num{
+  font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;
+  background:var(--pri);color:#fff;white-space:nowrap;
+}
+.core-card h3{margin:0;font-size:17.5px;font-weight:700;color:var(--ink)}
+.core-card p{margin:0;font-size:14px;color:var(--dim);line-height:1.65}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+.mini-tag{
+  font-size:12px;font-weight:600;padding:3px 10px;border-radius:8px;
+  background:#fff;border:1px solid var(--line);color:var(--dim);
+}
+
+/* Comparison */
+.cmp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.cmp-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.cmp-card.win{
+  border-color:#93C5FD;background:linear-gradient(180deg,#F8FBFF 0%,#FFFFFF 100%);
+  box-shadow:0 12px 28px -12px rgba(37,99,235,.22);position:relative;
+}
+.cmp-badge{
+  align-self:flex-start;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;
+  background:var(--surface-2);color:var(--muted);
+}
+.cmp-card.win .cmp-badge{background:var(--pri);color:#fff}
+.cmp-card h3{margin:0;font-size:16px;font-weight:700}
+.cmp-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--dim)}
+.cmp-list li{display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.cmp-list svg{flex:none;margin-top:3px}
+
+/* Feature Bento */
+.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.fcard{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;
+  display:flex;flex-direction:column;gap:10px;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+.fcard:hover{transform:translateY(-2px);border-color:#CBD5E1;box-shadow:var(--shadow-md)}
+.ficon{
+  width:40px;height:40px;border-radius:11px;background:var(--pri-soft);color:var(--pri);
+  display:flex;align-items:center;justify-content:center;margin-bottom:4px;
+}
+.fcard h3{margin:0;font-size:16.5px;font-weight:700}
+.fcard p{margin:0;font-size:14px;color:var(--muted);line-height:1.65}
+.fcard code{font-size:12px;background:var(--surface-2);padding:1px 6px;border-radius:5px;color:var(--ink)}
+
+/* Steps */
+.steps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.scard{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;
+  display:flex;flex-direction:column;gap:12px;position:relative;
+}
+.snum{
+  font-size:12px;font-weight:700;letter-spacing:.05em;color:var(--pri);
+  background:var(--pri-soft);padding:4px 10px;border-radius:999px;align-self:flex-start;
+}
+.scard h3{margin:0;font-size:17px;font-weight:700}
+.scard p{margin:0;font-size:14px;color:var(--muted);line-height:1.65}
+
+/* Code Examples & Error Contract */
+.code-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:24px;align-items:start}
+.code-box{
+  background:var(--dark);border-radius:18px;border:1px solid var(--dark-line);overflow:hidden;box-shadow:var(--shadow-lg);
+}
+.code-bar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 16px;border-bottom:1px solid var(--dark-line);background:rgba(255,255,255,.02);
+}
+.ctabs{display:flex;flex-wrap:wrap;gap:6px}
+.ctab{
+  border:none;background:transparent;color:#94A3B8;font-size:12.5px;font-weight:600;
+  padding:6px 11px;border-radius:7px;transition:all .15s;
+}
+.ctab:hover{color:#E2E8F0;background:rgba(255,255,255,.06)}
+.ctab.on{background:#1E293B;color:#fff}
+.cactions{display:flex;align-items:center;gap:8px}
+.cbtn{
+  border:1px solid rgba(148,163,184,.28);background:rgba(255,255,255,.04);color:#CBD5E1;
+  font-size:12px;font-weight:600;padding:5px 10px;border-radius:7px;
+}
+.cbtn:hover{background:rgba(255,255,255,.1);color:#fff}
+.code-body{padding:20px;margin:0;font-size:13px;line-height:1.7;color:#E2E8F0;overflow-x:auto;white-space:pre}
+.err-panel{
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;
+  display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow-sm);
+}
+.err-panel h3{margin:0;font-size:16.5px}
+.err-panel p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.65}
+.err-json{
+  margin:0;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px;
+  font-size:12px;line-height:1.65;color:var(--ink);overflow-x:auto;
+}
+
+/* Bottom CTA */
+.cta-band{
+  background:linear-gradient(135deg,#0F172A 0%,#1E293B 60%,#172554 100%);
+  border-radius:24px;padding:48px 40px;color:#fff;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;
+  box-shadow:var(--shadow-lg);
+}
+.cta-band h2{margin:0 0 8px;font-size:clamp(22px,3vw,30px);letter-spacing:-.02em}
+.cta-band p{margin:0;color:#CBD5E1;font-size:15px;max-width:560px}
+.cta-btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn.white{background:#fff;border-color:#fff;color:#0F172A}
+.btn.white:hover{background:#F1F5F9}
+.btn.dark-ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.24);color:#fff}
+.btn.dark-ghost:hover{background:rgba(255,255,255,.15)}
+
+footer{padding:32px 0 44px;color:var(--muted);font-size:13px}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding-top:24px}
+
+@media (max-width:1024px){
+  .hero-grid,.code-layout,.core-grid{grid-template-columns:1fr}
+  .cmp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bento,.steps-grid,.pain-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:680px){
+  .nav-links{display:none}
+  .hero{padding:42px 0 52px}
+  section{padding:52px 0}
+  .cmp-grid,.bento,.steps-grid,.pain-grid,.core-grid{grid-template-columns:1fr}
+  .cta-band{padding:32px 24px}
+}
+</style>
+</head>
+<body>
+
+<header class="nav-wrap">
+  <div class="wrap nav">
+    <a href="/" class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>
+      </span>
+      <span class="brand-name">WeCom Notify</span>
+      <span class="domain-pill mono">MIT 开源</span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#painpoints">痛点与核心</a>
+      <a href="#compare">方案对比</a>
+      <a href="#features">核心能力</a>
+      <a href="#steps">三步接入</a>
+      <a href="#examples">API 示例</a>
+      <a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn ghost sm" href="/console?mode=register">注册账号</a>
+      <a class="btn pri sm" href="/console">进入控制台 →</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span>免费开源（MIT）· 支持 Docker 一键自托管 · 公益演示站 botcall.me</span>
+        </div>
+        <h1>Agent 结果与业务通知，<br><em>全部直接发到个人微信</em></h1>
+        <p class="hero-sub">
+          无论是 AI Agent 跑完任务后的<strong>执行结果</strong>，还是<strong>工单流转、钉盘文件变动、巡检报表</strong>等关键数据通知，都不必守在终端或反复翻找后台——<strong>开源自托管</strong>或直接用体验站，配置一次拿到 <strong>API Key</strong>，任何系统一条 HTTP 请求直接弹窗到个人微信。
+        </p>
+        <div class="hero-actions">
+          <a class="btn pri lg" href="/console?mode=register">3 分钟免费接入</a>
+          <a class="btn lg" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">GitHub 源码 / 自托管 ↗</a>
+          <a class="btn ghost lg" href="#examples">查看 curl 示例</a>
+        </div>
+        <div class="trust-row">
+          <span class="trust-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>MIT 免费开源 · Docker 一键部署</span>
+          <span class="trust-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>Secret AES-256-GCM 加密</span>
+          <span class="trust-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>幂等键 + 自动退避重试</span>
+        </div>
+      </div>
+
+      <div class="demo-shell" aria-label="实时流程演示">
+        <div class="demo-tabs" role="tablist">
+          <button type="button" class="dtab on" data-demo="agent">Agent 任务结果</button>
+          <button type="button" class="dtab" data-demo="ticket">工单通知</button>
+          <button type="button" class="dtab" data-demo="drive">钉盘与数据</button>
+          <button type="button" class="dtab" data-demo="ci">CI 部署通知</button>
+        </div>
+
+        <div class="term-card">
+          <div class="term-top">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="mono" id="demo-endpoint">POST /v1/messages</span>
+          </div>
+          <pre class="term-pre mono" id="demo-req"></pre>
+        </div>
+
+        <div class="pipe-line mono">
+          <span class="pipe-step">202 queued</span>
+          <span>→</span>
+          <span class="pipe-step">Worker 领取 · token 复用</span>
+          <span>→</span>
+          <span class="pipe-step" style="color:var(--ok)">● sent</span>
+        </div>
+
+        <div class="wx-card">
+          <div class="wx-head">
+            <span class="wx-app"><span class="wx-badge">微</span><span id="demo-app">个人微信 · 告警服务通知</span></span>
+            <span class="mono" style="color:var(--ok);font-weight:600" id="demo-msgid">msgid: msg_8f2a9c</span>
+          </div>
+          <div class="wx-bubble" id="demo-msg"></div>
+          <div class="wx-meta">
+            <span id="demo-to">接收人：alice</span>
+            <span class="mono" id="demo-idem">Idempotency-Key: task-done-01</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="painpoints" class="sec-alt">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-tag">痛点与核心</span>
+        <h2>为什么结果与重要数据，都要发到个人微信？</h2>
+        <p>每个人每天打开频次最高、响应最及时的入口就是个人微信。把原本散落在终端与各业务后台的消息收口到一处，重要结果不再漏看。</p>
+      </div>
+
+      <div class="pain-grid">
+        <div class="pcard">
+          <span class="ptag">痛点 01</span>
+          <h3>AI 任务跑完不知道</h3>
+          <p>Agent 改代码、跑测试或处理数据经常耗时几分钟到几小时，一旦离开终端，根本不知道何时执行完毕、结果如何。</p>
+        </div>
+        <div class="pcard">
+          <span class="ptag">痛点 02</span>
+          <h3>工单、钉盘等通知太分散</h3>
+          <p>工单指派与超时催办、钉盘文件上传更新、后台巡检和报表数据散落在不同网页与 App，不逐个点开就容易错过。</p>
+        </div>
+        <div class="pcard">
+          <span class="ptag">痛点 03</span>
+          <h3>个人微信极难稳定直达</h3>
+          <p>个人微信缺乏稳定的单向推送能力；常规替代方案受限于 24 小时会话窗口或日配额，自写脚本又难保证幂等与重试。</p>
+        </div>
+      </div>
+
+      <div class="core-grid">
+        <div class="core-card">
+          <div class="core-head">
+            <span class="core-num">核心 1</span>
+            <h3>任务结果直接发送到个人微信</h3>
+          </div>
+          <p>AI Agent、Claude Code、CI 流水线或定时计算脚本跑完后，通过一条 HTTP 请求把成功摘要、异常报错与链接直接推到个人微信。</p>
+          <div class="tag-row">
+            <span class="mini-tag">AI Agent 结果</span>
+            <span class="mini-tag">构建与部署回执</span>
+            <span class="mini-tag">定时任务汇报</span>
+          </div>
+        </div>
+        <div class="core-card">
+          <div class="core-head">
+            <span class="core-num">核心 2</span>
+            <h3>工单、钉盘等业务通知直达个人微信</h3>
+          </div>
+          <p>只要能发 Webhook 或跑脚本的系统，都能把关键业务动态直接推到个人微信——新工单提醒、钉盘文件/目录变动、核心指标报表一触即达。</p>
+          <div class="tag-row">
+            <span class="mini-tag">工单流转催办</span>
+            <span class="mini-tag">钉盘文件变动</span>
+            <span class="mini-tag">订单 / 巡检数据</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-tag">方案对比</span>
+        <h2>为什么专门做一套企业微信推送网关？</h2>
+        <p>现有个人微信推送通道往往受制于会话窗口、每日配额或缺乏可靠性保障；自己写脚本又得反复维护 token 与重试逻辑。</p>
+      </div>
+      <div class="cmp-grid">
+        <div class="cmp-card">
+          <span class="cmp-badge">常见方案</span>
+          <h3>微信 iLink Bot</h3>
+          <ul class="cmp-list">
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>受限于 24 小时会话窗口</li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>必须用户先发消息激活，约 10 条/24h</li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2"><circle cx="12" cy="12" r="9"/></svg>适合双向对话，不适合单向通知</li>
+          </ul>
+        </div>
+        <div class="cmp-card">
+          <span class="cmp-badge">常见方案</span>
+          <h3>Server酱 / 公众号</h3>
+          <ul class="cmp-list">
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>免费额度较少（如 5 条/天）</li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>第三方实名与公众号跳转链路长</li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2"><circle cx="12" cy="12" r="9"/></svg>难以按团队成员与可见范围分发</li>
+          </ul>
+        </div>
+        <div class="cmp-card">
+          <span class="cmp-badge">常见方案</span>
+          <h3>自己手写脚本</h3>
+          <ul class="cmp-list">
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>多脚本并发刷新 token 易互相踢失效</li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>超时重发缺幂等，容易连推两条</li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2"><circle cx="12" cy="12" r="9"/></svg>只拿回 errcode 数字，排查靠翻文档</li>
+          </ul>
+        </div>
+        <div class="cmp-card win">
+          <span class="cmp-badge">本平台</span>
+          <h3>WeCom Notify</h3>
+          <ul class="cmp-list">
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>借由企业微信官方通道直达个人微信，无 24h 窗口限制</li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>全工作空间串行管理 access_token</li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>幂等重放 + 退避重试 + 失败原因直出</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="sec-alt">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-tag">核心能力</span>
+        <h2>为自动化场景打磨的工程细节</h2>
+        <p>面向个人开发者与小型研发团队：配置简单到填表单，底层队列、加密与排障按生产标准设计。</p>
+      </div>
+      <div class="bento">
+        <div class="fcard">
+          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg></div>
+          <h3>绝不静默丢消息</h3>
+          <p>每条消息都有明确终态：<code>sent</code>、<code>partial</code>（会明确列出未送达的 <code>invaliduser</code>）、<code>failed</code> 或 <code>dead</code>，失败记录支持控制台一键重试。</p>
+        </div>
+        <div class="fcard">
+          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></div>
+          <h3>并发幂等与退避重试</h3>
+          <p>支持 <code>Idempotency-Key</code> 请求头，同一键重试返回 <code>200</code> 与原记录不重发；上游超时或限流按 <code>2s → 5s → 15s → 60s → 300s</code> 自动退避，并开启 15 分钟防重校验。</p>
+        </div>
+        <div class="fcard">
+          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <h3>密钥不落地明文</h3>
+          <p>企业微信 Secret 使用 <code>AES-256-GCM</code> 加密落库并支持主密钥轮换；Agent 使用的 <code>wk_live_</code> API Key 仅存 SHA-256 哈希，只在创建时展示一次。</p>
+        </div>
+        <div class="fcard">
+          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
+          <h3>接入即验真，错误说人话</h3>
+          <p>保存通道当场调用 <code>gettoken</code> 与 <code>agent/get</code> 校验凭据和可信 IP；出错时把企业微信 <code>errcode</code> 翻译成「去管理后台点哪里修」。</p>
+        </div>
+        <div class="fcard">
+          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <h3>自建应用 + 群机器人双通道</h3>
+          <p>既支持绑定企业微信自建应用（按 <code>userid</code> 或 <code>@all</code> 推送），也支持添加企业微信群机器人 Webhook（白名单严格校验为官方域名）。</p>
+        </div>
+        <div class="fcard">
+          <div class="ficon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="M4.93 19.07l2.83-2.83"/><path d="M16.24 7.76l2.83-2.83"/></svg></div>
+          <h3>按 Key 限流与生命周期</h3>
+          <p>可以为每个 Agent 或脚本签发独立 Key，限定允许发往的通道、每分钟请求上限，并设置 30 天、90 天或永不过期，随时一键吊销。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="steps">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-tag">三步接入</span>
+        <h2>从零到微信弹出第一条消息，大约 3 分钟</h2>
+        <p>控制台内置了逐屏企业微信后台指南，不需要自己翻开发文档拼接口。</p>
+      </div>
+      <div class="steps-grid">
+        <div class="scard">
+          <span class="snum mono">STEP 01</span>
+          <h3>填一次企业微信凭据</h3>
+          <p>按控制台向导复制 <code>corpid</code>、<code>Secret</code> 与 <code>AgentId</code>（或粘贴群机器人 Webhook）。点击保存即实时验证并确认企业可信 IP。</p>
+        </div>
+        <div class="scard">
+          <span class="snum mono">STEP 02</span>
+          <h3>勾选接收人并拿 API Key</h3>
+          <p>系统自动拉取应用可见范围内的成员列表，勾选接收人后一键生成专属 <code>wk_live_...</code> Key 与 <code>.env</code> 片段。</p>
+        </div>
+        <div class="scard">
+          <span class="snum mono">STEP 03</span>
+          <h3>发送测试并接入 Agent</h3>
+          <p>在向导最后一步发送真实测试消息，在手机微信确认收到后，把一行 <code>curl</code> 放进 Claude Code、Cursor 或 CI 脚本即可。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="examples" class="sec-alt">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-tag">即插即用</span>
+        <h2>任何能发 HTTP 请求的地方都能调用</h2>
+        <p>无需安装专用 SDK。AI Agent、工单系统回调、钉盘同步脚本都能直接接入；默认异步返回 <code>202</code>，加上 <code>"async": false</code> 也可等待最多 10 秒拿到终态结果。</p>
+      </div>
+
+      <div class="code-layout">
+        <div class="code-box">
+          <div class="code-bar">
+            <div class="ctabs" role="tablist">
+              <button type="button" class="ctab on" data-lang="curl">curl</button>
+              <button type="button" class="ctab" data-lang="claude">Claude Code Hook</button>
+              <button type="button" class="ctab" data-lang="webhook">工单 / 钉盘转发</button>
+              <button type="button" class="ctab" data-lang="python">Python（标准库）</button>
+              <button type="button" class="ctab" data-lang="ci">Shell / CI 部署</button>
+            </div>
+            <div class="cactions">
+              <button type="button" class="cbtn mono" id="toggle-origin" title="在当前站点与公益演示站（botcall.me）间切换">https://botcall.me</button>
+              <button type="button" class="cbtn" id="copy-code">复制代码</button>
+            </div>
+          </div>
+          <pre class="code-body mono" id="code-content"></pre>
+        </div>
+
+        <div class="err-panel">
+          <h3>Agent 看了也能修的错误结构</h3>
+          <p>所有错误都返回统一的 JSON 结构：不仅给机器可读的 <code>code</code>，还带上 <code>fix</code> 字段直接说明排查路径，AI Agent 遇到异常时能直接向你精准汇报。</p>
+          <pre class="err-json mono">{
+  "error": {
+    "code": "IP_NOT_TRUSTED",
+    "message": "企业可信 IP 未包含当前出口 IP",
+    "detail": { "errcode": 60020 },
+    "fix": "企业微信管理后台 → 应用管理 → 企业可信 IP → 添加平台服务器公网 IP"
+  }
+}</pre>
+          <a class="btn pri sm" href="/console?mode=register" style="align-self:flex-start">去控制台拿自己的 Key →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:16px;padding-bottom:56px">
+    <div class="wrap">
+      <div class="cta-band">
+        <div>
+          <h2>免费开源，自托管或在线体验随你选择</h2>
+          <p>用 Docker Compose 在自己的服务器 1 分钟独立部署（密钥完全留在本地），或直接在控制台体验公益演示站。</p>
+        </div>
+        <div class="cta-btns">
+          <a class="btn white lg" href="/console?mode=register">立即进入控制台</a>
+          <a class="btn dark-ghost lg" href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">GitHub 开源仓库 ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span><strong>WeCom Notify</strong> · MIT Open Source — 免费开源的企业微信推送网关（公益体验站 <a href="https://botcall.me" class="mono" style="text-decoration:underline">botcall.me</a>）</span>
+    <div style="display:flex;gap:18px;flex-wrap:wrap">
+      <a href="https://github.com/xuliang2024/wechat-notify-agent" target="_blank" rel="noopener noreferrer">GitHub 源码</a>
+      <a href="/console">控制台首页</a>
+      <a href="/console?mode=register">注册账号</a>
+      <a href="/healthz">服务健康检查</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var DEMO_ORIGIN = 'https://botcall.me';
+  var activeLang = 'curl';
+  var activeDemo = 'agent';
+  var useDemoOrigin = false;
+
+  function baseUrl() {
+    if (useDemoOrigin) return DEMO_ORIGIN;
+    return location.origin || DEMO_ORIGIN;
+  }
+
+  function buildDemos(base) {
+    return {
+      agent: {
+        app: '个人微信 · Agent 结果通知',
+        msgid: 'msgid: msg_8f2a9c',
+        to: '接收人：alice',
+        idem: 'Idempotency-Key: task-done-01',
+        req: '<span class="hl-c"># Claude Code / Agent 任务收尾推送</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -H <span class="hl-s">"Authorization: Bearer $WECOM_NOTIFY_KEY"</span> \\\n  -H <span class="hl-s">"Idempotency-Key: task-done-01"</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"重构与 75 项测试全部通过，可以切流量了"}\'</span>',
+        msg: '重构与 75 项测试全部通过，可以切流量了'
+      },
+      ticket: {
+        app: '个人微信 · 工单系统通知',
+        msgid: 'msgid: msg_41b92e',
+        to: '接收人：alice',
+        idem: 'Idempotency-Key: ticket-4821-reply',
+        req: '<span class="hl-c"># 工单分派、催办或客户回复直达个人微信</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -H <span class="hl-s">"Authorization: Bearer $WECOM_NOTIFY_KEY"</span> \\\n  -H <span class="hl-s">"Idempotency-Key: ticket-4821-reply"</span> \\\n  -d <span class="hl-s">\'{"to":["alice"],"content":"[工单 #4821] 客户补充了报错截图，请在 30 分钟内跟进处理"}\'</span>',
+        msg: '[工单 #4821] 客户补充了报错截图，请在 30 分钟内跟进处理'
+      },
+      drive: {
+        app: '个人微信 · 钉盘与数据通知',
+        msgid: 'msgid: msg_9e03fa',
+        to: '接收人：alice, carol',
+        idem: 'Idempotency-Key: drive-sync-1130',
+        req: '<span class="hl-c"># 钉盘文件上传/更新、业务日报汇总直达个人微信</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -H <span class="hl-s">"Authorization: Bearer $WECOM_NOTIFY_KEY"</span> \\\n  -H <span class="hl-s">"Idempotency-Key: drive-sync-1130"</span> \\\n  -d <span class="hl-s">\'{"to":["alice","carol"],"content":"[钉盘变动] /财务对账/2026-11结算明细.xlsx 已更新，本月汇总新增 18 条记录"}\'</span>',
+        msg: '[钉盘变动] /财务对账/2026-11结算明细.xlsx 已更新，本月汇总新增 18 条记录'
+      },
+      ci: {
+        app: '个人微信 · 告警服务通知',
+        msgid: 'msgid: msg_c41d0e',
+        to: '接收人：alice, bob',
+        idem: 'Idempotency-Key: deploy-20261130-01',
+        req: '<span class="hl-c"># 同步等待终态（"async": false）</span>\ncurl -X POST <span class="hl-s">' + base + '/v1/messages</span> \\\n  -H <span class="hl-s">"Authorization: Bearer $WECOM_NOTIFY_KEY"</span> \\\n  -H <span class="hl-s">"Idempotency-Key: deploy-20261130-01"</span> \\\n  -d <span class="hl-s">\'{"to":["alice","bob"],"content":"order-service: 已部署到 prod","async":false}\'</span>',
+        msg: 'order-service: 已部署到 prod'
+      }
+    };
+  }
+
+  function buildCode(lang) {
+    var base = baseUrl();
+    if (lang === 'curl') {
+      return [
+        'curl -X POST ' + base + '/v1/messages \\',
+        '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
+        '  -H "Idempotency-Key: deploy-$(date +%s)" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{',
+        '    "to": ["alice"],',
+        '    "content": "order-service: 已部署到 prod"',
+        '  }\'',
+        '',
+        '# 响应：202 Accepted → {"id": "...", "status": "queued"}',
+        '# 若传 "async": false，会等待最多 10s 返回 sent / partial / failed'
+      ].join('\n');
+    }
+    if (lang === 'claude') {
+      return [
+        '# 在 ~/.claude/settings.json 的 Stop / Notification Hook 中执行：',
+        '#!/usr/bin/env bash',
+        'set -euo pipefail',
+        'curl -fsS -X POST "' + base + '/v1/messages" \\',
+        '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
+        '  -H "Idempotency-Key: claude-${CLAUDE_SESSION_ID:-$(date +%s)}" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{"to":["alice"],"content":"Claude Code 当前任务已执行完毕，请回到终端查看。"}\''
+      ].join('\n');
+    }
+    if (lang === 'webhook') {
+      return [
+        '# 工单回调 / 钉盘文件事件触发后，直接推到个人微信',
+        'curl -fsS -X POST "' + base + '/v1/messages" \\',
+        '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
+        '  -H "Idempotency-Key: event-${EVENT_ID}" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{',
+        '    "to": ["alice"],',
+        '    "content": "[钉盘同步] 《合同终稿-2026.pdf》已归档；关联工单 #4821 已关闭"',
+        '  }\''
+      ].join('\n');
+    }
+    if (lang === 'python') {
+      return [
+        'import json, os, urllib.request',
+        '',
+        'req = urllib.request.Request(',
+        '    "' + base + '/v1/messages",',
+        '    data=json.dumps({',
+        '        "to": ["alice"],',
+        '        "content": "训练任务 #42 已完成，验证集准确率 96.4%"',
+        '    }, ensure_ascii=False).encode(),',
+        '    headers={',
+        '        "Authorization": f"Bearer {os.environ[\'WECOM_NOTIFY_KEY\']}",',
+        '        "Idempotency-Key": "train-job-42",',
+        '        "Content-Type": "application/json",',
+        '    },',
+        ')',
+        'with urllib.request.urlopen(req, timeout=10) as resp:',
+        '    print(resp.status, resp.read().decode())'
+      ].join('\n');
+    }
+    return [
+      '# 部署 / 构建收尾脚本（支持同一幂等键安全重试）',
+      'NOTIFY_IDEM="ci-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}"',
+      '',
+      'curl -fsS -X POST "' + base + '/v1/messages" \\',
+      '  -H "Authorization: Bearer $WECOM_NOTIFY_KEY" \\',
+      '  -H "Idempotency-Key: $NOTIFY_IDEM" \\',
+      '  -H "Content-Type: application/json" \\',
+      '  -d "{\\"to\\":[\\"@all\\"],\\"content\\":\\"构建完成：${APP_NAME:-service} 已上线\\"}"'
+    ].join('\n');
+  }
+
+  function renderDemo(key) {
+    activeDemo = key || activeDemo;
+    var demos = buildDemos(baseUrl());
+    var d = demos[activeDemo] || demos.agent;
+    document.getElementById('demo-req').innerHTML = d.req;
+    document.getElementById('demo-app').textContent = d.app;
+    document.getElementById('demo-msgid').textContent = d.msgid;
+    document.getElementById('demo-msg').textContent = d.msg;
+    document.getElementById('demo-to').textContent = d.to;
+    document.getElementById('demo-idem').textContent = d.idem;
+  }
+
+  function renderCode() {
+    document.getElementById('code-content').textContent = buildCode(activeLang);
+    var toggleBtn = document.getElementById('toggle-origin');
+    toggleBtn.textContent = baseUrl();
+  }
+
+  document.querySelectorAll('.dtab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.dtab').forEach(function (b) { b.classList.remove('on'); });
+      btn.classList.add('on');
+      renderDemo(btn.dataset.demo);
+    });
+  });
+
+  document.querySelectorAll('.ctab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.ctab').forEach(function (b) { b.classList.remove('on'); });
+      btn.classList.add('on');
+      activeLang = btn.dataset.lang;
+      renderCode();
+    });
+  });
+
+  document.getElementById('toggle-origin').addEventListener('click', function () {
+    useDemoOrigin = !useDemoOrigin;
+    renderDemo();
+    renderCode();
+  });
+
+  document.getElementById('copy-code').addEventListener('click', function () {
+    var btn = this;
+    var text = document.getElementById('code-content').textContent;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).catch(function () {});
+    }
+    btn.textContent = '已复制 ✓';
+    setTimeout(function () { btn.textContent = '复制代码'; }, 1800);
+  });
+
+  renderDemo('agent');
+  renderCode();
+})();
+</script>
+</body>
+</html>

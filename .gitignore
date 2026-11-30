@@ -1,0 +1,24 @@
+# 本地凭据与私有配置：绝不提交
+.env
+.env.local
+.env.*.local
+!.env.example
+scripts/*.local.sh
+.local-deploy-credentials.txt
+
+# CLI token 缓存
+.wecom-notify/
+token-cache.json
+
+# 本地 Agent 工作记录
+.workbuddy/
+
+# 本地运行与测试产物
+.acceptance-server.log
+.pytest_cache/
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+.DS_Store
