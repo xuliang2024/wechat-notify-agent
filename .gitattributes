@@ -1,0 +1,3 @@
+# 排除零构建单文件前端 HTML 的语言统计，使仓库主语言准确识别为 Python
+web/*.html linguist-detectable=false
+web/**/*.html linguist-detectable=false
